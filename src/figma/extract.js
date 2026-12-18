@@ -15,7 +15,8 @@ import { SNAPSHOT_VERSION } from '../snapshot/format.js';
  *   absoluteBoundingBox?: FigmaRect | null, fills?: FigmaPaint[], cornerRadius?: number,
  *   rectangleCornerRadii?: number[], layoutMode?: string, layoutWrap?: string, primaryAxisAlignItems?: string,
  *   itemSpacing?: number, counterAxisSpacing?: number, paddingTop?: number, paddingRight?: number,
- *   paddingBottom?: number, paddingLeft?: number, style?: FigmaTypeStyle, characterStyleOverrides?: number[],
+ *   paddingBottom?: number, paddingLeft?: number, layoutPositioning?: string, style?: FigmaTypeStyle,
+ *   characterStyleOverrides?: number[],
  *   styleOverrideTable?: Record<string, unknown> }} FigmaNode
  * @typedef {{ version: string, nodes: Record<string, { document: FigmaNode } | null> }} FigmaNodesResponse
  * @typedef {import('../snapshot/format.js').Snapshot} Snapshot
@@ -131,9 +132,13 @@ function layoutOf(node) {
   const { paddingTop: t = 0, paddingRight: r = 0, paddingBottom: b = 0, paddingLeft: l = 0 } = node;
   /** @type {import('../snapshot/format.js').Layout} */
   const layout = { mode, padding: [round(t), round(r), round(b), round(l)] };
+  // A gap shows only between two laid-out children; with one, any gap draws the same, so none is recorded.
   // SPACE_BETWEEN spreads the children: the gap follows the width, so there is no fixed gap to compare.
-  if (node.primaryAxisAlignItems !== 'SPACE_BETWEEN') layout.gap = round(node.itemSpacing ?? 0);
-  if (node.layoutWrap === 'WRAP') layout.crossGap = round(node.counterAxisSpacing ?? 0);
+  const laidOut = (node.children ?? []).filter((c) => c.visible !== false && c.layoutPositioning !== 'ABSOLUTE');
+  if (laidOut.length >= 2) {
+    if (node.primaryAxisAlignItems !== 'SPACE_BETWEEN') layout.gap = round(node.itemSpacing ?? 0);
+    if (node.layoutWrap === 'WRAP') layout.crossGap = round(node.counterAxisSpacing ?? 0);
+  }
   return layout;
 }
 

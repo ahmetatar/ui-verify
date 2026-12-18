@@ -37,6 +37,7 @@ jobs:
           grep -qE "^## \[$tag\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## [$tag] - <date>' heading"; exit 1; }
 
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run typecheck
 

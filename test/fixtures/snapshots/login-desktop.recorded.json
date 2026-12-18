@@ -21,7 +21,7 @@
       "fill": { "value": "#FFFFFF" },
       "radius": 8,
       "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 400, "lineHeight": "normal", "color": { "value": "#6B7280" } },
-      "layout": { "mode": "HORIZONTAL", "padding": [12, 16, 12, 16], "gap": 8 }
+      "layout": { "mode": "HORIZONTAL", "padding": [12, 16, 12, 16] }
     },
     "login-button": {
       "nodeId": "1:9",
@@ -29,7 +29,7 @@
       "fill": { "value": "#1F6FEB", "variableId": "VariableID:1:11" },
       "radius": 8,
       "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 600, "lineHeight": 24, "color": { "value": "#FFFFFF" } },
-      "layout": { "mode": "HORIZONTAL", "padding": [12, 24, 12, 24], "gap": 8 }
+      "layout": { "mode": "HORIZONTAL", "padding": [12, 24, 12, 24] }
     },
     "footer-links": {
       "nodeId": "1:16",

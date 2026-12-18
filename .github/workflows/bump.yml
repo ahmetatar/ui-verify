@@ -39,6 +39,7 @@ jobs:
           BUMP: ${{ inputs.bump }}
 
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm test
 
       - name: Commit, tag, push and start the release

@@ -5,6 +5,23 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `expectLayout(page, snapshot, { tolerance })` for Playwright tests: each named element's box (± tolerance),
+  fill, radius, text style and auto layout against the snapshot. One error lists every failure and every
+  inconclusive value (an element missing, doubled or not rendered; a value the snapshot cannot compare; a color it
+  cannot read). `only`, `checks`, `skip` and `frame` narrow it; `checkLayout` returns the findings instead.
+- `expectNoLayoutDefects(page)`: sideways scroll of the page, named elements past a clipping ancestor, cut text,
+  overlapping named elements (`allowOverlap`) and controls under 24×24 px (`minTarget`, WCAG 2.2 2.5.8).
+  `checkLayoutDefects` returns the findings instead.
+- `ui-verify compare --url --snapshot --tolerance`: both checks in Chromium at the frame's size; exit 0 pass,
+  1 fail, 2 could not run, 3 inconclusive; `--json` for one finding per element and property.
+
+### Changed
+
+- `figma snapshot` records `gap` and `crossGap` only for an auto layout with two or more laid-out children; with one,
+  the gap draws nothing and could not be checked.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

@@ -4,6 +4,8 @@ import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { getFileNodes, FigmaError } from './figma/client.js';
 import { buildSnapshot, DesignError, normalizeNodeId } from './figma/extract.js';
+import { compare, CouldNotRun } from './compare.js';
+import { CHECKS, OptionError } from './layout.js';
 import { validateSnapshot } from './snapshot/format.js';
 
 /** Exit codes, as PLAN.md "CLI" gives them. */
@@ -19,6 +21,17 @@ Commands:
       Exit 0 written, 1 a layer is missing, doubled or ambiguous, 2 could not run.
   check <snapshot>...
       Checks the snapshots' format. Exit 0 all valid, 1 any invalid, 2 no file given.
+  compare --url <url> --snapshot <file> --tolerance <px> [options]
+      Opens the URL in Chromium at the frame's size and checks the page against the snapshot (expectLayout) and
+      for layout defects (expectNoLayoutDefects). Exit 0 pass, 1 fail, 2 could not run, 3 inconclusive.
+        --width <px>                    the viewport width (default: the frame's)
+        --frame <test id>               measure boxes from this element, not the page
+        --only <a,b>                    check only these elements
+        --skip <id:check,...>           leave out a check for one element (checks: box fill radius text layout)
+        --root <test id>                look for defects only inside this element
+        --allow-overlap <a:b,...>       overlaps the design intends
+        --min-target <px>               the smallest control (default 24, WCAG 2.2 2.5.8)
+        --json                          one finding per element and property, as JSON
 
 Options:
   -h, --help     show this help
@@ -54,6 +67,7 @@ export async function main(argv, io, deps = {}) {
   try {
     const [command, sub] = argv;
     if (command === 'check') return await check(argv.slice(1), io);
+    if (command === 'compare') return await compareCommand(argv.slice(1), io);
     if (command === 'figma' && sub === 'snapshot') return await figmaSnapshot(argv.slice(2), io, deps);
     if (command === 'figma') return usageError(sub ? `unknown command "figma ${sub}"` : 'figma needs a subcommand: snapshot');
 
@@ -161,6 +175,85 @@ async function figmaSnapshot(args, io, deps) {
       return EXIT.fail;
     }
     if (error instanceof FigmaError) {
+      io.err(`ui-verify: ${error.message}\n`);
+      return EXIT.couldNotRun;
+    }
+    throw error;
+  }
+}
+
+/**
+ * @param {string} value e.g. "a:b,c:d"
+ * @param {string} option for the error
+ * @returns {[string, string][]}
+ */
+function pairs(value, option) {
+  return value.split(',').map((s) => s.trim()).filter(Boolean).map((pair) => {
+    const parts = pair.split(':');
+    if (parts.length !== 2 || !parts[0] || !parts[1]) throw new UsageError(`${option} takes a:b pairs, got ${JSON.stringify(pair)}`);
+    return /** @type {[string, string]} */ ([parts[0], parts[1]]);
+  });
+}
+
+/** @param {string | undefined} value @param {string} option @returns {number | undefined} */
+function px(value, option) {
+  if (value === undefined) return undefined;
+  const n = Number(value);
+  if (value.trim() === '' || !Number.isFinite(n) || n < 0) throw new UsageError(`${option} takes a number of px, 0 or more; got ${JSON.stringify(value)}`);
+  return n;
+}
+
+/** A mistake in the command line: exit 2. */
+class UsageError extends Error {}
+
+/**
+ * ui-verify compare --url <url> --snapshot <file> --tolerance <px> [options]
+ * @param {string[]} args @param {IO} io
+ */
+async function compareCommand(args, io) {
+  const { values } = parseArgs({
+    args,
+    options: {
+      url: { type: 'string' },
+      snapshot: { type: 'string' },
+      tolerance: { type: 'string' },
+      width: { type: 'string' },
+      frame: { type: 'string' },
+      only: { type: 'string' },
+      skip: { type: 'string' },
+      root: { type: 'string' },
+      'allow-overlap': { type: 'string' },
+      'min-target': { type: 'string' },
+      json: { type: 'boolean' },
+    },
+  });
+  try {
+    const missing = ['url', 'snapshot', 'tolerance'].filter((k) => values[/** @type {'url'} */ (k)] === undefined);
+    if (missing.length > 0) throw new UsageError(`compare needs ${missing.map((k) => `--${k}`).join(', ')}`);
+    /** @type {Record<string, import('./layout.js').Check[]>} */
+    const skip = {};
+    for (const [id, check] of values.skip ? pairs(values.skip, '--skip') : []) {
+      if (!(/** @type {readonly string[]} */ (CHECKS)).includes(check)) throw new UsageError(`--skip: unknown check ${JSON.stringify(check)}; known: ${CHECKS.join(', ')}`);
+      (skip[id] ??= []).push(/** @type {import('./layout.js').Check} */ (check));
+    }
+    const code = await compare({
+      url: /** @type {string} */ (values.url),
+      snapshot: /** @type {string} */ (values.snapshot),
+      tolerance: /** @type {number} */ (px(values.tolerance, '--tolerance')),
+      width: px(values.width, '--width'),
+      frame: values.frame,
+      only: values.only?.split(',').map((s) => s.trim()).filter(Boolean),
+      skip,
+      root: values.root,
+      allowOverlap: values['allow-overlap'] ? pairs(values['allow-overlap'], '--allow-overlap') : undefined,
+      minTarget: px(values['min-target'], '--min-target'),
+      json: values.json,
+    }, io);
+    return code;
+  } catch (error) {
+    // UsageError: the command line; CouldNotRun: the browser, the URL or the snapshot file; OptionError: an option
+    // the checks refuse (an id not in the snapshot).
+    if (error instanceof UsageError || error instanceof CouldNotRun || error instanceof OptionError) {
       io.err(`ui-verify: ${error.message}\n`);
       return EXIT.couldNotRun;
     }

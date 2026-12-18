@@ -102,7 +102,8 @@ px at 1x).
   (`INTRINSIC_%`) is `"normal"`.
 - `box.heightFixed` is set on text layers: `false` when Figma grows the text with its content (`HEIGHT`,
   `WIDTH_AND_HEIGHT`), so the height is not compared.
-- `layout` gives no `gap` for `SPACE_BETWEEN` (the gap follows the width), and `crossGap` when the layout wraps.
+- `layout` gives `gap` (and `crossGap` when the layout wraps) only between two or more laid-out children: with one,
+  any gap draws the same. No `gap` for `SPACE_BETWEEN` either (the gap follows the width).
 - `figma snapshot` exits 0 when written, 1 when the design does not name the elements (a missing or doubled id), 2
   when it could not run (no `FIGMA_TOKEN`, a node id the file lacks, Figma unreachable or answering an error, with
   Figma's own reason).
@@ -114,17 +115,27 @@ width. For each element in the snapshot (or `options.only`), finds `[data-testid
 
 | Check | Measured | Against |
 |---|---|---|
-| `box` | `boundingBox()` relative to the frame's element (`options.frame`: a test id; default: the page) | `box` ± `tolerance` |
-| `fill`, `text.color` | computed `background-color`, `color` | value, exact |
+| `box` | `getBoundingClientRect()` relative to the frame's element (`options.frame`: a test id; default: the page) | `box` ± `tolerance` |
+| `fill`, `text.color` | computed `background-color`, `color` (an empty field: its `::placeholder` color) | value, exact |
 | `radius` | computed `border-*-radius` | exact |
 | `text` | computed `font-family` (first family in the list), `font-size`, `font-weight`, `line-height` | exact |
-| `layout` | computed `gap` / `column-gap`, `padding` | exact |
+| `layout` | computed `padding`; `column-gap` for a row, `row-gap` for a column (the other one for `crossGap`) | exact |
 
 - `box` is relative to the page by default. A page whose layout is centered at a max width sits at an offset from the
   frame at any other width; such a test passes `options.frame` (the test id of the container that matches the frame).
 - Text boxes whose height depends on rendering: `box` for a text element compares x, y and width; height only when the
   snapshot says the text has a fixed height.
-- `tolerance` is an option with a default; the default is settled by the benchmark (phase 3), not guessed.
+- `tolerance` (px) is required until the benchmark (phase 3) settles a default; a default is not guessed.
+- "Exact" allows 0.01 for float noise in computed values. Font family names compare without case, as CSS does.
+- The text of an element is read where it shows: the element itself when it holds text or is a field, else the one
+  rendered element inside that holds text (a button's label `span`), the same rule as the snapshot's. With none or
+  several, `text` is inconclusive.
+- A page at another width than the frame makes every `box` inconclusive; the other checks still run.
+- An element is found by `[data-testid=<id>]` among rendered elements (not `display: none`, not
+  `visibility: hidden`); none, or more than one, is inconclusive.
+- `options.checks` narrows every element, `options.skip: { id: ['fill'] }` one element: what the snapshot marks
+  unsupported is inconclusive until the test leaves it out in its own code.
+- `checkLayout` returns the findings without throwing (for `compare` and evaluators); `expectLayout` throws.
 - The font is the first family the CSS names, not the one the browser rendered with, so a missing web font that falls
   back is not caught. Catching it (CDP `getPlatformFontsForNode`, Chromium only) is decided with the benchmark
   (phase 3).
@@ -132,13 +143,21 @@ width. For each element in the snapshot (or `options.only`), finds `[data-testid
 - One assertion error listing every failing element and property, then the test fails.
 
 **`expectNoLayoutDefects(page, options)`**: on the current screen, scoped to `options.root` (a test id) or the page.
-Only named elements (those with a `data-testid`) are checked, so no failure names an element the spec never named; the
-one exception is horizontal scroll of the whole page, which is always checked.
+Only named, rendered elements (those with a `data-testid`) are checked, so no failure names an element the spec never
+named; the one exception is horizontal scroll of the whole page, which is always checked. `options.checks` picks the
+checks; `checkLayoutDefects` returns the findings without throwing.
 
-- `overflow`: content wider than the viewport (horizontal scroll), or a named element outside a parent that clips it.
-- `clipping`: text cut by `overflow: hidden` / `text-overflow` / line clamp (scrollWidth > clientWidth).
-- `overlap`: two named elements' boxes intersect; `options.allowOverlap: [['avatar', 'badge']]` for the intended ones.
-- `touch-target`: a named interactive element smaller than `options.minTarget`.
+- `overflow`: content wider than the viewport (horizontal scroll), or a named element past the edge of an ancestor
+  with `overflow: hidden` or `clip` (a scroll container does not cut; its content can be scrolled to).
+- `clipping`: content cut inside a named element or a text inside it (`overflow: hidden` / `clip` with
+  scrollWidth > clientWidth or scrollHeight > clientHeight: an ellipsis, a line clamp); a text inside a nested named
+  element is reported under that element.
+- `overlap`: two named elements' boxes intersect, neither inside the other; `options.allowOverlap:
+  [['avatar', 'badge']]` for the intended ones.
+- `touch-target`: a named control (link, button, field, a control role, a tabbable element) smaller than
+  `options.minTarget`, by default 24×24 CSS px: WCAG 2.2 success criterion 2.5.8 (level AA). Its spacing exception is
+  not applied, so a small target with room around it still fails; lower `minTarget` for such a screen.
+- Differences under 1/64 px are Chromium's layout rounding, not a defect.
 
 No sibling-alignment, spacing-consistency or visual-hierarchy rules: without a reference they are guesses and would
 fail correct screens. With a snapshot, `expectLayout` already checks alignment and spacing.
@@ -152,11 +171,12 @@ The AC test is locked by `acproof approve` and run by its Run, which is the proo
 ```
 ui-verify figma snapshot --file <key> --node <frame id> --ids <a,b,c> [--tokens <tokens.json>] --out <file>
 ui-verify check <snapshot>...                     the file's format; exit 0 or 1
-ui-verify compare --url <url> --snapshot <file> [--width <px>] [--only <ids>] [--json]
+ui-verify compare --url <url> --snapshot <file> --tolerance <px> [--width <px>] [--frame <id>] [--only <ids>]
+                  [--skip <id:check,…>] [--root <id>] [--allow-overlap <a:b,…>] [--min-target <px>] [--json]
 ui-verify figma image --file <key> --node <id> --out <png>     (phase 6)
 ```
 
-`compare` opens the URL in Chromium at the frame's width and runs both checks; it is for the evaluator and for a
+`compare` opens the URL in Chromium at the frame's width and height and runs both checks; it is for the evaluator and for a
 person, outside the tests. Exit codes: 0 pass, 1 fail (a measured difference), 2 could not run (no browser, URL does
 not answer), 3 inconclusive (an element or property it could not read). `--json`: one finding per element and property
 with expected, actual and the difference.
@@ -199,6 +219,10 @@ Each phase ends with its tests green and a release.
    evaluator advice.
 
 ## Decided in the first session (2026-12-18)
+
+Phase 2: `tolerance` is required until phase 3 settles a default; `minTarget` defaults to WCAG 2.2's 24 px; a
+container's text is read from the one element inside that shows it, as the snapshot does.
+
 
 - Layer naming: a marker `#<id>` in the layer name (see "The snapshot").
 - `box`: relative to the page by default; `options.frame` names a container (see "The checks").

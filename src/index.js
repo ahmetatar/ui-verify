@@ -1,8 +1,12 @@
-// @acproof/ui-verify: the library a UI's tests call. expectLayout and expectNoLayoutDefects arrive in phase 2
-// (PLAN.md); until then it exports the snapshot format.
+// @acproof/ui-verify: the library a UI's tests call.
 
 /**
  * @typedef {import('./snapshot/format.js').Snapshot} Snapshot
  * @typedef {import('./snapshot/format.js').Element} Element
+ * @typedef {import('./layout.js').Finding} Finding
+ * @typedef {import('./layout.js').LayoutOptions} LayoutOptions
+ * @typedef {import('./defects.js').DefectOptions} DefectOptions
  */
 export { SNAPSHOT_VERSION, validateSnapshot } from './snapshot/format.js';
+export { checkLayout, expectLayout } from './layout.js';
+export { checkLayoutDefects, expectNoLayoutDefects, MIN_TARGET } from './defects.js';

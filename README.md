@@ -3,7 +3,8 @@
 Checks that a running UI matches its Figma design: the elements a test names are where the design puts them, with the
 sizes, colors, type and radii the design gives, and without layout defects (overflow, clipping, unwanted overlap).
 
-> **Status:** early. Snapshots can be made and checked; the Playwright checks come next. See [PLAN.md](PLAN.md).
+> **Status:** early (0.x). Snapshots, the Playwright checks and `compare` work; the default tolerance and token
+> names come next. See [PLAN.md](PLAN.md).
 
 ## How it works
 
@@ -11,8 +12,8 @@ sizes, colors, type and radii the design gives, and without layout defects (over
   personal access token, and writes a JSON snapshot into the repository. Tests and CI never talk to Figma.
 - **Only named elements.** A Figma layer whose name holds `#login-button` is checked against the element with
   `data-testid="login-button"`. Nothing else on the screen is inferred.
-- **Deterministic.** Every failure is a measured difference with one reason ("`login-button` width 180, expected 160
-  ±2"). A similarity percentage is never a verdict.
+- **Deterministic.** Every failure is a measured difference with one reason
+  (`login-button box.width: 180, expected 160 ±2 (20 off)`). A similarity percentage is never a verdict.
 - **Cannot pass what it could not check.** A named element missing from the page or the snapshot fails as
   inconclusive; it is never skipped.
 
@@ -23,6 +24,28 @@ npm install --save-dev --save-exact @acproof/ui-verify
 ```
 
 Node 20 or later. `@playwright/test` is a peer dependency, needed for the checks in tests and for `compare`.
+
+## In a Playwright test
+
+```js
+import { test } from '@playwright/test';
+import { expectLayout, expectNoLayoutDefects } from '@acproof/ui-verify';
+
+test('login matches the design', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 }); // the frame's size
+  await page.goto('/login');
+  await expectLayout(page, 'e2e/design/login.json', {
+    tolerance: 2,                         // px a box may differ; required for now
+    skip: { 'hero-image': ['fill'] },     // what the snapshot marks unsupported (an image fill)
+  });
+  await expectNoLayoutDefects(page, { allowOverlap: [['hero-image', 'promo-badge']] });
+});
+```
+
+`expectLayout` compares each named element's box, fill, radius, text style (family, size, weight, line height,
+color) and auto layout (padding, gap). A missing, doubled or hidden element, and anything it cannot read, is
+**inconclusive** and fails the test too. `expectNoLayoutDefects` looks at the named elements for sideways scroll,
+content past a clipping parent, cut text, overlaps and controls under 24×24 px.
 
 ## Commands
 
@@ -37,6 +60,14 @@ ui-verify check e2e/design/*.json
 `--file` is the key in the Figma URL (`figma.com/design/<key>/…`), `--node` the frame's id (`node-id=12-1` in the URL;
 both `12-1` and `12:1` work). Commit the snapshot; tests read it, never Figma.
 
+```sh
+ui-verify compare --url http://localhost:3000/login --snapshot e2e/design/login.json --tolerance 2 \
+  --skip hero-image:fill --allow-overlap hero-image:promo-badge
+```
+
+`compare` opens the page in Chromium at the frame's size and runs both checks, for a person or an evaluator outside
+the tests (`--json` for findings).
+
 A property the snapshot cannot compare with CSS (an image fill, mixed text styles) is written as
 `{ "unsupported": "<reason>" }`; a check that meets it is inconclusive, never a pass.
 
@@ -47,6 +78,7 @@ Exit codes: 0 pass, 1 fail (a measured difference, an invalid snapshot, a layer 
 
 ```sh
 npm ci
+npx playwright install chromium   # the checks' tests drive Chromium
 npm test
 npm run typecheck
 ```

@@ -54,6 +54,7 @@
     "access": "public"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "20.19.43",
     "typescript": "7.1.2"
   }
