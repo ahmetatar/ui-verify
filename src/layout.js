@@ -21,9 +21,10 @@ export const CHECKS = /** @type {const} */ (['box', 'fill', 'radius', 'text', 'l
 
 /**
  * The px a box may differ from the design unless the test says otherwise: the smallest whole px over the largest
- * difference the benchmark measured between Figma and the browser for the same text (benchmark/RESULTS.md).
+ * difference the benchmark measured between Figma and the browser for the same text, on any platform measured
+ * (benchmark/RESULTS.md; 2px on Linux, where Chromium lays text out in whole px).
  */
-export const DEFAULT_TOLERANCE = 2;
+export const DEFAULT_TOLERANCE = 3;
 
 /** Computed values are floats; differences below this are float noise, not a different value. */
 const NOISE = 0.01;

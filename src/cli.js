@@ -24,7 +24,7 @@ Commands:
   compare --url <url> --snapshot <file> [options]
       Opens the URL in Chromium at the frame's size and checks the page against the snapshot (expectLayout) and
       for layout defects (expectNoLayoutDefects). Exit 0 pass, 1 fail, 2 could not run, 3 inconclusive.
-        --tolerance <px>                the px a box may differ from the design (default 2)
+        --tolerance <px>                the px a box may differ from the design (default 3)
         --width <px>                    the viewport width (default: the frame's)
         --frame <test id>               measure boxes from this element, not the page
         --only <a,b>                    check only these elements

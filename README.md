@@ -35,7 +35,7 @@ test('login matches the design', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 }); // the frame's size
   await page.goto('/login');
   await expectLayout(page, 'e2e/design/login.json', {
-    tolerance: 2,                         // px a box may differ (default 2)
+    tolerance: 3,                         // px a box may differ (default 3)
     skip: { 'hero-image': ['fill'] },     // what the snapshot marks unsupported (an image fill)
   });
   await expectNoLayoutDefects(page, { allowOverlap: [['hero-image', 'promo-badge']] });

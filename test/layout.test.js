@@ -48,10 +48,10 @@ test('box: a shift beyond the tolerance fails with its size; within it passes', 
   assert.deepEqual(await findings(css, { tolerance: 12 }), []);
 });
 
-test('box: without options.tolerance a box may be 2px off the design (DEFAULT_TOLERANCE, from the benchmark)', async () => {
-  assert.equal(DEFAULT_TOLERANCE, 2);
-  assert.deepEqual(await findings('[data-testid=login-button] { margin-left: 2px; }', { tolerance: undefined }), []);
-  assert.deepEqual(await findings('[data-testid=login-button] { margin-left: 3px; }', { tolerance: undefined }), ['fail login-button box.x: 555, expected 552 ±2 (3 off)']);
+test('box: without options.tolerance a box may be 3px off the design (DEFAULT_TOLERANCE, from the benchmark)', async () => {
+  assert.equal(DEFAULT_TOLERANCE, 3);
+  assert.deepEqual(await findings('[data-testid=login-button] { margin-left: 3px; }', { tolerance: undefined }), []);
+  assert.deepEqual(await findings('[data-testid=login-button] { margin-left: 4px; }', { tolerance: undefined }), ['fail login-button box.x: 556, expected 552 ±3 (4 off)']);
 });
 
 test('box: a text that grows with its content is not held to the design\'s height', async () => {

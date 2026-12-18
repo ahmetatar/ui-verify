@@ -59,13 +59,13 @@ test('compare: a measured difference or a defect fails, exit 1', async () => {
   assert.match(overlap.stdout, /FAIL {10}overlap: hero-image and promo-badge overlap by 80×24px/);
 });
 
-test('compare --json: one finding per element and property, with expected and actual; the default tolerance is 2', async () => {
+test('compare --json: one finding per element and property, with expected and actual; the default tolerance is 3', async () => {
   const r = await run('--url', changedPage('button { margin-left: 12px; }'), '--snapshot', SNAPSHOT, '--only', 'login-button', '--json', '--allow-overlap', 'hero-image:promo-badge');
   assert.equal(r.status, 1);
   const json = JSON.parse(r.stdout);
   assert.equal(json.result, 'fail');
   assert.deepEqual(json.layout.findings, [{
-    id: 'login-button', property: 'box.x', status: 'fail', message: 'login-button box.x: 564, expected 552 ±2 (12 off)', expected: 552, actual: 564,
+    id: 'login-button', property: 'box.x', status: 'fail', message: 'login-button box.x: 564, expected 552 ±3 (12 off)', expected: 552, actual: 564,
   }]);
   assert.deepEqual(json.defects.findings, []);
 });

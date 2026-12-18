@@ -3,7 +3,7 @@
 Written by `npm run bench` (benchmark/run.js); the cases are in benchmark/cases.js. The page is benchmark/login.html,
 against test/fixtures/snapshots/login-desktop.recorded.json (recorded from Figma), with the snapshot's unsupported
 values left out (hero-image fill, legal-text text). Measured in Chromium 161.0.8219.4 on darwin arm64, at the default
-tolerance of 2px.
+tolerance of 3px.
 
 ## Cases
 
@@ -18,7 +18,7 @@ tolerance of 2px.
 | mutation | the web font's 600 face left out | text | text | yes |
 | mutation | the button's color one step off, #1F6FEB→#1F6FEC | fill | fill | yes |
 | mutation | the button's radius 8→6 | radius | radius | yes |
-| mutation | the card 3px right | box | box | yes |
+| mutation | the card 4px right | box | box | yes |
 | mutation | the desktop breakpoint missing (1024→1600px) | box | box, layout, radius | yes |
 | mutation | the legal text cut by overflow: hidden | clipping | clipping | yes |
 | mutation | the button pulled over the links | overlap | box, overlap | yes |
@@ -29,6 +29,7 @@ tolerance of 2px.
 | benign | the badge drawn over the hero as its sibling, overlap allowed | nothing | nothing | yes |
 | benign | the card 1px right | nothing | nothing | yes |
 | benign | the card 1.5px down | nothing | nothing | yes |
+| benign | the card 3px right | nothing | nothing | yes |
 | benign | a 2x screen (device scale factor 2) | nothing | nothing | yes |
 | benign | a page long enough to scroll | nothing | nothing | yes |
 | limit | another label in the button | box | box | yes |

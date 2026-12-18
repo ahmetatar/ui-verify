@@ -39,7 +39,7 @@ export const CASES = [
   },
   { kind: 'mutation', name: 'the button\'s color one step off, #1F6FEB→#1F6FEC', css: 'button { background: #1F6FEC; }', catches: 'fill' },
   { kind: 'mutation', name: 'the button\'s radius 8→6', css: 'button { border-radius: 6px; }', catches: 'radius' },
-  { kind: 'mutation', name: 'the card 3px right', css: '.card { position: relative; left: 3px; }', catches: 'box' },
+  { kind: 'mutation', name: 'the card 4px right', css: '.card { position: relative; left: 4px; }', catches: 'box' },
   {
     kind: 'mutation', name: 'the desktop breakpoint missing (1024→1600px)', catches: 'box',
     html: (html) => html.replace('(min-width: 1024px)', '(min-width: 1600px)'),
@@ -66,6 +66,7 @@ export const CASES = [
   },
   { kind: 'benign', name: 'the card 1px right', css: '.card { position: relative; left: 1px; }' },
   { kind: 'benign', name: 'the card 1.5px down', css: '.card { position: relative; top: 1.5px; }' },
+  { kind: 'benign', name: 'the card 3px right', css: '.card { position: relative; left: 3px; }' },
   { kind: 'benign', name: 'a 2x screen (device scale factor 2)', deviceScaleFactor: 2 },
   { kind: 'benign', name: 'a page long enough to scroll', css: 'body { min-height: 3000px; }' },
 

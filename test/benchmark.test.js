@@ -37,9 +37,11 @@ test('every check is the intended catcher of at least one mutation', () => {
   }
 });
 
-test('the default tolerance covers how far the browser lays out text from Figma, and no more than a px over', async () => {
+test('the default tolerance is over how far the browser lays out text from Figma here, by at most 2px', async () => {
+  // The default is the smallest whole px over the largest difference on any platform measured: 1.25px on macOS,
+  // 2px on Linux (whole-px text), so 3. Each platform's own largest must stay under it.
   const offs = [...(await textWidths(browser)).map((t) => t.off), ...(await boxDeviations(browser)).map((d) => d.off)];
   const largest = Math.max(...offs.map(Math.abs));
-  assert.ok(largest <= DEFAULT_TOLERANCE, `${largest}px measured; the default is ${DEFAULT_TOLERANCE}`);
-  assert.equal(DEFAULT_TOLERANCE, Math.floor(largest) + 1, `the smallest whole px over ${largest}`);
+  assert.ok(largest < DEFAULT_TOLERANCE, `${largest}px measured; the default is ${DEFAULT_TOLERANCE}`);
+  assert.ok(DEFAULT_TOLERANCE <= Math.floor(largest) + 2, `${DEFAULT_TOLERANCE} is more than needed for ${largest}`);
 });

@@ -14,8 +14,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- `tolerance` is optional: `DEFAULT_TOLERANCE` is 2px, the smallest whole px over the largest difference the benchmark
-  measured between Figma's and the browser's width of the same text (1.25px). `compare --tolerance` is optional too.
+- `tolerance` is optional: `DEFAULT_TOLERANCE` is 3px, the smallest whole px over the largest difference the benchmark
+  measured between Figma's and the browser's width of the same text (1.25px on macOS, 2px on Linux, where Chromium
+  lays text out in whole px). `compare --tolerance` is optional too.
 
 ## [0.3.0] - 2026-12-18
 
