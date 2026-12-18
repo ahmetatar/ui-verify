@@ -1,0 +1,196 @@
+# ui-verify: plan
+
+`@ahmetatar/ui-verify` checks that a running UI matches its design: the elements a test names are where the design puts
+them, with the sizes, colors, type and radii the design gives, and without layout defects (overflow, clipping,
+unwanted overlap). It is its own product: a library the UI's tests call and a CLI, usable by any agent, CI or person.
+acproof uses it through the `ui` extension (`acproof-ui`); ui-verify knows nothing of acproof.
+
+Repository: `ahmetatar/ui-verify`, folder `~/Desktop/Repos/ui-verify`. npm: `@ahmetatar/ui-verify`.
+
+## Principles
+
+- **Deterministic proof only.** A check passes or fails on measured numbers against a committed reference, with one
+  reason per failure ("`login-button` is 12px right of the design; width 180, expected 160 ±2"). A similarity
+  percentage is never a verdict: a page can be 99% similar with its buy button missing.
+- **The reference is committed, not fetched.** Figma is read once, when the reference is made; the snapshot is a JSON
+  file in the repository. Tests and CI never talk to Figma and need no Figma credentials.
+- **Only named elements.** The design is checked through the elements the test names by `data-testid` (iOS:
+  accessibility identifier). Nothing is inferred about the rest of the screen.
+- **Cannot pass what it could not check.** A named element missing from the page or from the snapshot, or a property
+  it cannot read, fails (CLI: `INCONCLUSIVE`, exit 3); it is never skipped.
+- **Advice is not proof.** Pixel diffs and any vision model are artifacts for a human or an evaluator to look at,
+  never a pass/fail (later phases).
+- Small: plain ESM JavaScript with JSDoc types, `node:test`, Node >= 20, as acproof and its extensions are. No build
+  step: `tsc --checkJs` checks the types, and `npm pack` emits `.d.ts` files for consumers (TypeScript is a
+  devDependency for that reason). Playwright is a peer dependency. Every other dependency needs a reason: Figma is
+  read with Node's `fetch`, arguments with `node:util` `parseArgs`, and the snapshot validator is written by hand.
+
+## Talking to Figma: is an MCP server needed?
+
+**No.** The snapshot is made with Figma's REST API and a personal access token. The Figma MCP server is optional, for an
+agent exploring a design while it writes a spec.
+
+What each way gives (checked 2026-12-18 against Figma's docs and the OpenAPI spec `@figma/rest-api-spec` 0.47.0):
+
+| | REST API (personal access token) | Figma MCP server (remote `https://mcp.figma.com/mcp`, or the desktop app's) |
+|---|---|---|
+| Auth | `X-Figma-Token` header; token made in Figma's account settings with the scope `file_content:read` | browser sign-in ("Allow access") in a client from Figma's MCP catalog; no token option documented |
+| Scriptable (Node, CI) | yes | not documented: only catalog clients connect; others are wait-listed |
+| Node geometry | `GET /v1/files/:key/nodes?ids=…`: `absoluteBoundingBox`, `absoluteRenderBounds`, auto-layout (`layoutMode`, `itemSpacing`, `paddingLeft`…), fills, strokes, corner radius, text `style` (font family, size, weight, line height), `boundVariables` (variable ids) | `get_metadata`: XML outline with layer ids, names, types, positions and sizes (exact fields undocumented) |
+| Variable names | `GET /v1/files/:key/variables/local`: **Enterprise orgs, full members only** (scope `file_variables:read`). Without it, `boundVariables` gives ids, not names | `get_variable_defs`: variables and styles used in the selection, all plans (response schema undocumented) |
+| Rendered image | `GET /v1/images/:key?ids=…&scale=…&format=png` (URLs expire after 30 days) | `get_screenshot` (PNG, one node per call) |
+| Rate limits | per endpoint tier (file nodes: Tier 1), per token owner and per the file's plan; a Starter-plan file gets Starter limits whoever's token reads it | per seat per Figma's FAQ: View and Collab seats 20 calls a month; Dev seats 200/day (Professional, Organization), 600/day (Enterprise); Full seats 5,000–10,000/day |
+
+Decisions that follow:
+
+1. `ui-verify figma snapshot` uses the REST API with `FIGMA_TOKEN` (an env var, never committed, never in CI). It is
+   the only command that needs network or Figma access.
+2. Colors, type, spacing and radii are compared by **resolved value** (what the node's JSON holds), on every plan. A
+   token name is recorded only when it is known without Enterprise: through `--tokens <tokens.json>`, whose tokens may
+   carry the Figma variable id in `$extensions` (`"com.figma": { "variableId": "VariableID:…" }`), or by a resolved
+   value that exactly one token has. An ambiguous value records no name; the value check still runs.
+3. Claude Code can use the Figma MCP server (it is a catalog client) to find frames, node ids and variable names while
+   the human and the agent write a spec. Nothing in ui-verify or acproof requires it.
+
+Sources: [file endpoints](https://developers.figma.com/docs/rest-api/file-endpoints),
+[variables endpoints](https://developers.figma.com/docs/rest-api/variables-endpoints),
+[scopes](https://developers.figma.com/docs/rest-api/scopes),
+[rate limits](https://developers.figma.com/docs/rest-api/rate-limits),
+[MCP tools](https://developers.figma.com/docs/figma-mcp-server/tools-and-prompts),
+[MCP setup](https://help.figma.com/hc/en-us/articles/32132100833559),
+[MCP FAQ and limits](https://help.figma.com/hc/en-us/articles/39252411778583). Figma may change plans and limits; check
+again before relying on a number.
+
+## The snapshot
+
+One file per Figma frame (one viewport). Coordinates are relative to the frame's top-left corner, in Figma units (CSS
+px at 1x).
+
+```json
+{
+  "version": 1,
+  "source": { "fileKey": "AbC123", "nodeId": "12:1", "fileVersion": "…", "fetchedAt": "2026-12-18T09:00:00Z" },
+  "frame": { "name": "Login / Desktop", "width": 1440, "height": 900 },
+  "elements": {
+    "login-button": {
+      "nodeId": "12:34",
+      "box": { "x": 640, "y": 512, "width": 160, "height": 48 },
+      "fill": { "value": "#1F6FEB", "variableId": "VariableID:1:7", "token": "color.accent.default" },
+      "radius": 8,
+      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 600, "lineHeight": 24, "color": { "value": "#FFFFFF" } },
+      "layout": { "mode": "HORIZONTAL", "gap": 8, "padding": [12, 24, 12, 24] }
+    }
+  }
+}
+```
+
+- **Which layers.** `--ids login-button,email-field,…` (the elements the spec names). A layer is the element when its
+  name holds the marker `#<id>`: `#` followed by the id, ending at whitespace or the end of the name
+  (`Primary CTA #login-button`), so designers keep readable names. None, or more than one, inside the frame is an
+  error; so is a layer name with two markers. Figma layer names are the contract between designer and test, as
+  `data-testid` is between test and code.
+- What a node does not have is left out (a text node has no `layout`); the comparison checks only what the snapshot
+  holds, and the test can narrow it (`checks: ['box', 'fill']`).
+
+## The checks
+
+**`expectLayout(page, snapshot, options)`** (Playwright): sets nothing itself; the test opens the page at the frame's
+width. For each element in the snapshot (or `options.only`), finds `[data-testid=<id>]` and compares:
+
+| Check | Measured | Against |
+|---|---|---|
+| `box` | `boundingBox()` relative to the frame's element (`options.frame`: a test id; default: the page) | `box` ± `tolerance` |
+| `fill`, `text.color` | computed `background-color`, `color` | value, exact |
+| `radius` | computed `border-*-radius` | exact |
+| `text` | computed `font-family` (first family in the list), `font-size`, `font-weight`, `line-height` | exact |
+| `layout` | computed `gap` / `column-gap`, `padding` | exact |
+
+- `box` is relative to the page by default. A page whose layout is centered at a max width sits at an offset from the
+  frame at any other width; such a test passes `options.frame` (the test id of the container that matches the frame).
+- Text boxes whose height depends on rendering: `box` for a text element compares x, y and width; height only when the
+  snapshot says the text has a fixed height.
+- `tolerance` is an option with a default; the default is settled by the benchmark (phase 3), not guessed.
+- The font is the first family the CSS names, not the one the browser rendered with, so a missing web font that falls
+  back is not caught. Catching it (CDP `getPlatformFontsForNode`, Chromium only) is decided with the benchmark
+  (phase 3).
+- Content (the words, the numbers) is never compared: the design's sample text and the test's seed data differ.
+- One assertion error listing every failing element and property, then the test fails.
+
+**`expectNoLayoutDefects(page, options)`**: on the current screen, scoped to `options.root` (a test id) or the page.
+Only named elements (those with a `data-testid`) are checked, so no failure names an element the spec never named; the
+one exception is horizontal scroll of the whole page, which is always checked.
+
+- `overflow`: content wider than the viewport (horizontal scroll), or a named element outside a parent that clips it.
+- `clipping`: text cut by `overflow: hidden` / `text-overflow` / line clamp (scrollWidth > clientWidth).
+- `overlap`: two named elements' boxes intersect; `options.allowOverlap: [['avatar', 'badge']]` for the intended ones.
+- `touch-target`: a named interactive element smaller than `options.minTarget`.
+
+No sibling-alignment, spacing-consistency or visual-hierarchy rules: without a reference they are guesses and would
+fail correct screens. With a snapshot, `expectLayout` already checks alignment and spacing.
+
+These run **inside the AC tests**, not as a gate: acproof's gates run on every verification without the app built for
+features not yet done, so a gate that drove the app would fail every other feature (the stack contracts forbid it).
+The AC test is locked by `acproof approve` and run by its Run, which is the proof acproof already trusts.
+
+## CLI
+
+```
+ui-verify figma snapshot --file <key> --node <frame id> --ids <a,b,c> [--tokens <tokens.json>] --out <file>
+ui-verify check <snapshot>...                     the file's format; exit 0 or 1
+ui-verify compare --url <url> --snapshot <file> [--width <px>] [--only <ids>] [--json]
+ui-verify figma image --file <key> --node <id> --out <png>     (phase 6)
+```
+
+`compare` opens the URL in Chromium at the frame's width and runs both checks; it is for the evaluator and for a
+person, outside the tests. Exit codes: 0 pass, 1 fail (a measured difference), 2 could not run (no browser, URL does
+not answer), 3 inconclusive (an element or property it could not read). `--json`: one finding per element and property
+with expected, actual and the difference.
+
+## acproof-ui changes (phase 5)
+
+- **Stack contract `web-e2e.md`**: `@ahmetatar/ui-verify` a devDependency at an exact version; snapshots in
+  `e2e/acceptance/<feature>/design/<frame>.json`. They are inside the test root, so `acproof approve` locks them with
+  the tests (lock.json holds one git object per test root); no new lock is needed. `FIGMA_TOKEN` only on the machine
+  that makes a snapshot; CI never has it.
+- **ui skill**: when the product has a Figma design: the frame per viewport, the ids the spec's Contracts names as the
+  layer names, `ui-verify figma snapshot`, and the AC tests call `expectLayout` and `expectNoLayoutDefects`.
+- **notes**: `spec` (Contracts names the frame's snapshot and the test ids checked against it), `spec-reviewer` (an AC
+  that says a screen matches the design without a snapshot, or a test id the snapshot lacks), `evaluator`
+  (`ui-verify compare` against the running app for doubt beyond the tests; its exit 3 is not a pass).
+- **specProblems**: a snapshot the spec names that does not exist, is not valid JSON, or lacks a test id the spec
+  checks against it. The extension reads the JSON itself; it never loads ui-verify from the project (acproof loads no
+  code from the project).
+- The extension stays without npm dependencies.
+
+## Phases
+
+Each phase ends with its tests green and a release.
+
+0. **Repository.** `package.json` (`@ahmetatar/ui-verify`, ESM, `bin: ui-verify`, `engines.node >= 20`,
+   `peerDependencies: @playwright/test`), README, CHANGELOG, LICENSE (MIT), CI running `npm test` and the type check,
+   `bump.yml` + release workflow with npm trusted publishing (as the acproof repos do).
+1. **Snapshot.** The format with its validator (`ui-verify check`), the REST client, `figma snapshot`. Tests run on
+   recorded Figma responses in `test/fixtures/`; no network in tests.
+2. **Checks.** `expectLayout`, `expectNoLayoutDefects`, the measurement code shared by both, and `compare`. Tests drive
+   fixture pages in Chromium.
+3. **Benchmark.** A fixture screen and its snapshot, plus mutations each check must catch (padding 16→32, a removed
+   element, smaller font, another color, a radius, `overflow: hidden` that clips, an overlap, a missing breakpoint) and
+   changes it must not fail (other text content, an allowed overlap, sub-tolerance shifts). Record which are caught; set
+   the default tolerance from it. Every check is shown to catch its mutation (the mutation skill).
+4. **Token names.** `--tokens`, matching by `$extensions` variable id, then by unique value.
+5. **acproof-ui.** The changes above, with tests in acproof-ui against a fixture project.
+6. **Later, each its own decision:** `figma image` and a pixel-diff PNG as a PR artifact (advice only); iOS (an
+   XCUITest helper that writes frames by accessibility identifier, compared by the CLI); Android; a vision model as
+   evaluator advice.
+
+## Decided in the first session (2026-12-18)
+
+- Layer naming: a marker `#<id>` in the layer name (see "The snapshot").
+- `box`: relative to the page by default; `options.frame` names a container (see "The checks").
+- Fonts: the first computed family; the rendered font is a phase 3 decision.
+- `expectNoLayoutDefects`: named elements only, plus the page's horizontal scroll.
+
+## Not in scope
+
+Pixel similarity as a verdict; rules that need no reference (alignment, hierarchy) as failures; writing to Figma;
+running a coding agent; any cloud service in the check path.

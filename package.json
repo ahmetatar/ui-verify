@@ -1,0 +1,60 @@
+{
+  "name": "@ahmetatar/ui-verify",
+  "version": "0.0.0",
+  "description": "Check that a running UI matches its Figma design: positions, sizes, colors, type and radii of named elements, and no layout defects.",
+  "keywords": [
+    "figma",
+    "playwright",
+    "design",
+    "layout",
+    "testing",
+    "visual-testing"
+  ],
+  "homepage": "https://github.com/ahmetatar/ui-verify#readme",
+  "bugs": "https://github.com/ahmetatar/ui-verify/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahmetatar/ui-verify.git"
+  },
+  "license": "MIT",
+  "author": "Ahmet Atar",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "ui-verify": "bin/ui-verify.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "types"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "prepack": "tsc -p tsconfig.build.json"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "peerDependencies": {
+    "@playwright/test": "^1.66.1"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "7.1.2"
+  }
+}
