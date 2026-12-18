@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Added
 
 - `ui-verify figma snapshot --file <key> --node <frame id> --ids <a,b,c> --out <file>`: reads the frame from
