@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "source": { "fileKey": "Az2U56YXCbfdgvOud3JvQf", "nodeId": "1:2", "fileVersion": "2434235925121302583", "fetchedAt": "2026-12-18T09:00:00Z" },
+  "frame": { "name": "Login / Desktop", "width": 1440, "height": 900 },
+  "elements": {
+    "login-card": {
+      "nodeId": "1:4",
+      "box": { "x": 520, "y": 200, "width": 400, "height": 343 },
+      "fill": { "value": "#FFFFFF" },
+      "radius": 16,
+      "layout": { "mode": "VERTICAL", "padding": [32, 32, 32, 32], "gap": 24 }
+    },
+    "login-title": {
+      "nodeId": "1:5",
+      "box": { "x": 552, "y": 232, "width": 336, "height": 32, "heightFixed": false },
+      "text": { "fontFamily": "Inter", "fontSize": 24, "fontWeight": 700, "lineHeight": 32, "color": { "value": "#111827" } }
+    },
+    "email-field": {
+      "nodeId": "1:7",
+      "box": { "x": 552, "y": 288, "width": 336, "height": 45 },
+      "fill": { "value": "#FFFFFF" },
+      "radius": 8,
+      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 400, "lineHeight": "normal", "color": { "value": "#6B7280" } },
+      "layout": { "mode": "HORIZONTAL", "padding": [12, 16, 12, 16], "gap": 8 }
+    },
+    "login-button": {
+      "nodeId": "1:9",
+      "box": { "x": 552, "y": 357, "width": 101, "height": 48 },
+      "fill": { "value": "#1F6FEB", "variableId": "VariableID:1:11" },
+      "radius": 8,
+      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 600, "lineHeight": 24, "color": { "value": "#FFFFFF" } },
+      "layout": { "mode": "HORIZONTAL", "padding": [12, 24, 12, 24], "gap": 8 }
+    },
+    "footer-links": {
+      "nodeId": "1:16",
+      "box": { "x": 552, "y": 429, "width": 336, "height": 18 },
+      "radius": 0,
+      "layout": { "mode": "HORIZONTAL", "padding": [0, 0, 0, 0], "crossGap": 4 }
+    },
+    "hero-image": {
+      "nodeId": "1:3",
+      "box": { "x": 0, "y": 0, "width": 1440, "height": 160 },
+      "fill": { "unsupported": "IMAGE fill" },
+      "radius": [12, 12, 0, 0]
+    },
+    "promo-badge": {
+      "nodeId": "1:19",
+      "box": { "x": 1340, "y": 20, "width": 80, "height": 24 },
+      "fill": { "value": "#EF444480" },
+      "radius": 12,
+      "text": { "fontFamily": "Inter", "fontSize": 12, "fontWeight": 700, "lineHeight": 16, "color": { "value": "#FFFFFF" } }
+    },
+    "legal-text": {
+      "nodeId": "1:17",
+      "box": { "x": 552, "y": 471, "width": 336, "height": 40, "heightFixed": true },
+      "text": { "unsupported": "mixed text styles" }
+    }
+  }
+}

@@ -3,7 +3,7 @@
 Checks that a running UI matches its Figma design: the elements a test names are where the design puts them, with the
 sizes, colors, type and radii the design gives, and without layout defects (overflow, clipping, unwanted overlap).
 
-> **Status:** early. This release has the package and the command only; the checks come next. See [PLAN.md](PLAN.md).
+> **Status:** early. Snapshots can be made and checked; the Playwright checks come next. See [PLAN.md](PLAN.md).
 
 ## How it works
 
@@ -24,13 +24,24 @@ npm install --save-dev --save-exact @acproof/ui-verify
 
 Node 20 or later. `@playwright/test` is a peer dependency, needed for the checks in tests and for `compare`.
 
-## Command
+## Commands
 
 ```sh
-ui-verify --help
+# Name the layers in Figma with a marker: "Primary CTA #login-button".
+export FIGMA_TOKEN=…   # a personal access token with the file_content:read scope; never commit it, CI needs none
+ui-verify figma snapshot --file AbC123 --node 12:1 --ids login-button,email-field --out e2e/design/login.json
+
+ui-verify check e2e/design/*.json
 ```
 
-Exit codes: 0 pass, 1 fail (a measured difference), 2 could not run, 3 inconclusive.
+`--file` is the key in the Figma URL (`figma.com/design/<key>/…`), `--node` the frame's id (`node-id=12-1` in the URL;
+both `12-1` and `12:1` work). Commit the snapshot; tests read it, never Figma.
+
+A property the snapshot cannot compare with CSS (an image fill, mixed text styles) is written as
+`{ "unsupported": "<reason>" }`; a check that meets it is inconclusive, never a pass.
+
+Exit codes: 0 pass, 1 fail (a measured difference, an invalid snapshot, a layer the design lacks), 2 could not run,
+3 inconclusive.
 
 ## Development
 

@@ -1,0 +1,7 @@
+{
+  "recorded": "2026-12-18, GET /v1/files/:key/nodes",
+  "badToken": { "status": 403, "body": "{\"status\":403,\"err\":\"Invalid token\"}" },
+  "unknownFile": { "status": 404, "body": "{\"status\":404,\"err\":\"Not found\"}" },
+  "malformedNodeId": { "status": 400, "body": "{\"status\":400,\"err\":\"ID abc is not a valid node_id\"}" },
+  "unknownNode": { "status": 200, "nodes": { "99:99": null } }
+}

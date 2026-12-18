@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { validateSnapshot } from '../src/snapshot/format.js';
+import { fixture } from './helpers.js';
+
+/** @param {(s: any) => void} edit @returns {string[]} */
+const errorsAfter = (edit) => {
+  const snapshot = fixture('snapshots/login-desktop.json');
+  edit(snapshot);
+  return validateSnapshot(snapshot);
+};
+const BTN = '$.elements["login-button"]';
+
+test('the example snapshot is valid', () => {
+  assert.deepEqual(validateSnapshot(fixture('snapshots/login-desktop.json')), []);
+});
+
+test('the top level', () => {
+  assert.deepEqual(validateSnapshot(null), ['$: must be an object']);
+  assert.deepEqual(validateSnapshot([]), ['$: must be an object']);
+  assert.deepEqual(errorsAfter((s) => { s.version = 2; }), ['$.version: must be 1']);
+  assert.deepEqual(errorsAfter((s) => { delete s.frame; }), ['$.frame: is missing', '$.frame: must be an object']);
+  assert.deepEqual(errorsAfter((s) => { s.extra = 1; }), ['$.extra: is not part of the format']);
+});
+
+test('source and frame', () => {
+  assert.deepEqual(errorsAfter((s) => { s.source.fileKey = ''; }), ['$.source.fileKey: must be a non-empty string']);
+  assert.deepEqual(errorsAfter((s) => { s.source.fetchedAt = '2026-12-18'; }), ['$.source.fetchedAt: must be an ISO 8601 UTC time']);
+  assert.deepEqual(errorsAfter((s) => { s.source.fetchedAt = '2026-12-18T09:00:00.123Z'; }), []);
+  assert.deepEqual(errorsAfter((s) => { s.frame.width = 0; }), ['$.frame.width: must be 1 or more']);
+  assert.deepEqual(errorsAfter((s) => { s.frame.height = '900'; }), ['$.frame.height: must be a number']);
+});
+
+test('elements: at least one, ids without whitespace', () => {
+  assert.deepEqual(errorsAfter((s) => { s.elements = {}; }), ['$.elements: must name at least one element']);
+  assert.deepEqual(errorsAfter((s) => { s.elements = []; }), ['$.elements: must be an object']);
+  assert.deepEqual(errorsAfter((s) => { s.elements['login button'] = s.elements['login-button']; }), ['$.elements["login button"]: the id must not be empty or hold whitespace']);
+});
+
+test('element: nodeId and box are required; unknown keys fail', () => {
+  assert.deepEqual(errorsAfter((s) => { delete s.elements['login-button'].box; }), [`${BTN}.box: is missing`, `${BTN}.box: must be an object`]);
+  assert.deepEqual(errorsAfter((s) => { delete s.elements['login-button'].nodeId; }), [`${BTN}.nodeId: is missing`, `${BTN}.nodeId: must be a non-empty string`]);
+  assert.deepEqual(errorsAfter((s) => { s.elements['login-button'].colour = {}; }), [`${BTN}.colour: is not part of the format`]);
+});
+
+test('box', () => {
+  assert.deepEqual(errorsAfter((s) => { s.elements['login-button'].box.width = -1; }), [`${BTN}.box.width: must be 0 or more`]);
+  assert.deepEqual(errorsAfter((s) => { s.elements['login-button'].box.x = -40; }), []);
+  assert.deepEqual(errorsAfter((s) => { s.elements['login-button'].box.heightFixed = 'yes'; }), [`${BTN}.box.heightFixed: must be true or false`]);
+});
+
+test('colors', () => {
+  const fill = (/** @type {any} */ v) => errorsAfter((s) => { s.elements['login-button'].fill = v; });
+  assert.deepEqual(fill({ value: '#1f6feb' }), [`${BTN}.fill.value: must be #RRGGBB or #RRGGBBAA, upper case`]);
+  assert.deepEqual(fill({ value: '#1F6' }), [`${BTN}.fill.value: must be #RRGGBB or #RRGGBBAA, upper case`]);
+  assert.deepEqual(fill({ value: '#1F6FEB80', token: 'color.accent' }), []);
+  assert.deepEqual(fill({ value: '#1F6FEB', variableId: '' }), [`${BTN}.fill.variableId: must be a non-empty string`]);
+});
+
+test('unsupported stands in for any property but needs a reason', () => {
+  assert.deepEqual(errorsAfter((s) => { s.elements['login-button'].box = { unsupported: 'no bounding box' }; }), []);
+  assert.deepEqual(errorsAfter((s) => { s.elements['login-button'].fill = { unsupported: '' }; }), [`${BTN}.fill.unsupported: must be a non-empty string`]);
+  assert.deepEqual(errorsAfter((s) => { s.elements['login-button'].fill = { unsupported: 'x', value: '#FFFFFF' }; }), [`${BTN}.fill.value: is not part of the format`]);
+});
+
+test('radius: a number or four', () => {
+  const radius = (/** @type {any} */ v) => errorsAfter((s) => { s.elements['login-button'].radius = v; });
+  assert.deepEqual(radius([8, 8, 0, 0]), []);
+  assert.deepEqual(radius([8, 8, 0]), [`${BTN}.radius: must be an array of 4 numbers`]);
+  assert.deepEqual(radius(-1), [`${BTN}.radius: must be 0 or more`]);
+});
+
+test('text', () => {
+  const text = (/** @type {(t: any) => void} */ edit) => errorsAfter((s) => edit(s.elements['login-button'].text));
+  assert.deepEqual(text((t) => { t.fontWeight = 0; }), [`${BTN}.text.fontWeight: must be a number from 1 to 1000`]);
+  assert.deepEqual(text((t) => { t.fontWeight = 1001; }), [`${BTN}.text.fontWeight: must be a number from 1 to 1000`]);
+  assert.deepEqual(text((t) => { t.fontWeight = 1000; }), []);
+  assert.deepEqual(text((t) => { t.lineHeight = 'auto'; }), [`${BTN}.text.lineHeight: must be a number`]);
+  assert.deepEqual(text((t) => { t.color = { value: 'white' }; }), [`${BTN}.text.color.value: must be #RRGGBB or #RRGGBBAA, upper case`]);
+  assert.deepEqual(text((t) => { delete t.fontFamily; }), [`${BTN}.text.fontFamily: is missing`, `${BTN}.text.fontFamily: must be a non-empty string`]);
+});
+
+test('layout', () => {
+  const layout = (/** @type {(l: any) => void} */ edit) => errorsAfter((s) => edit(s.elements['login-button'].layout));
+  assert.deepEqual(layout((l) => { l.mode = 'GRID'; }), [`${BTN}.layout.mode: must be HORIZONTAL or VERTICAL`]);
+  assert.deepEqual(layout((l) => { l.padding = [1, 2]; }), [`${BTN}.layout.padding: must be an array of 4 numbers`]);
+  assert.deepEqual(layout((l) => { l.gap = -2; }), [`${BTN}.layout.gap: must be 0 or more`]);
+  assert.deepEqual(layout((l) => { delete l.gap; l.crossGap = 4; }), []);
+});

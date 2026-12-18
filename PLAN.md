@@ -89,9 +89,23 @@ px at 1x).
   name holds the marker `#<id>`: `#` followed by the id, ending at whitespace or the end of the name
   (`Primary CTA #login-button`), so designers keep readable names. None, or more than one, inside the frame is an
   error; so is a layer name with two markers. Figma layer names are the contract between designer and test, as
-  `data-testid` is between test and code.
+  `data-testid` is between test and code. Hidden layers, and layers inside them, do not count.
 - What a node does not have is left out (a text node has no `layout`); the comparison checks only what the snapshot
   holds, and the test can narrow it (`checks: ['box', 'fill']`).
+- What a node has but CSS cannot be compared with is recorded as `{ "unsupported": "<reason>" }` (an image or
+  gradient fill, several visible fills, mixed text styles, a grid layout). A check that meets it is inconclusive, so
+  the test either narrows its checks or the design changes; it is never skipped silently.
+- `fill` is the one visible solid paint, its opacity folded into the hex alpha (`#RRGGBBAA`). `radius` is a number,
+  or four (top-left, top-right, bottom-right, bottom-left) when the corners differ; 0 for a frame or shape without one.
+- `text` comes from a text layer, or from the one visible text inside a container (a button's label); a container
+  with several texts has none, and each text is named on its own. A line height Figma sizes from the font
+  (`INTRINSIC_%`) is `"normal"`.
+- `box.heightFixed` is set on text layers: `false` when Figma grows the text with its content (`HEIGHT`,
+  `WIDTH_AND_HEIGHT`), so the height is not compared.
+- `layout` gives no `gap` for `SPACE_BETWEEN` (the gap follows the width), and `crossGap` when the layout wraps.
+- `figma snapshot` exits 0 when written, 1 when the design does not name the elements (a missing or doubled id), 2
+  when it could not run (no `FIGMA_TOKEN`, a node id the file lacks, Figma unreachable or answering an error, with
+  Figma's own reason).
 
 ## The checks
 

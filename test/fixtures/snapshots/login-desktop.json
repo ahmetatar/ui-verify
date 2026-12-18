@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "source": { "fileKey": "AbC123", "nodeId": "12:1", "fileVersion": "2154887960", "fetchedAt": "2026-12-18T09:00:00Z" },
+  "frame": { "name": "Login / Desktop", "width": 1440, "height": 900 },
+  "elements": {
+    "login-card": {
+      "nodeId": "12:2",
+      "box": { "x": 520, "y": 200, "width": 400, "height": 520 },
+      "fill": { "value": "#FFFFFF" },
+      "radius": 16,
+      "layout": { "mode": "VERTICAL", "padding": [32, 32, 32, 32], "gap": 24 }
+    },
+    "login-title": {
+      "nodeId": "12:3",
+      "box": { "x": 552, "y": 232, "width": 336, "height": 32, "heightFixed": false },
+      "text": { "fontFamily": "Inter", "fontSize": 24, "fontWeight": 700, "lineHeight": 32, "color": { "value": "#111827" } }
+    },
+    "email-field": {
+      "nodeId": "12:10",
+      "box": { "x": 552, "y": 288, "width": 336, "height": 48 },
+      "fill": { "value": "#FFFFFF" },
+      "radius": 8,
+      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 400, "lineHeight": "normal", "color": { "value": "#6B7280" } },
+      "layout": { "mode": "HORIZONTAL", "padding": [12, 16, 12, 16], "gap": 8 }
+    },
+    "login-button": {
+      "nodeId": "12:34",
+      "box": { "x": 640, "y": 512, "width": 160, "height": 48 },
+      "fill": { "value": "#1F6FEB", "variableId": "VariableID:1:7" },
+      "radius": 8,
+      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 600, "lineHeight": 24, "color": { "value": "#FFFFFF" } },
+      "layout": { "mode": "HORIZONTAL", "padding": [12, 24, 12, 24], "gap": 8 }
+    },
+    "footer-links": {
+      "nodeId": "12:40",
+      "box": { "x": 552, "y": 576, "width": 336, "height": 40 },
+      "radius": 0,
+      "layout": { "mode": "HORIZONTAL", "padding": [0, 0, 0, 0], "crossGap": 4 }
+    },
+    "hero-image": {
+      "nodeId": "12:50",
+      "box": { "x": 0, "y": 0, "width": 1440, "height": 160 },
+      "fill": { "unsupported": "IMAGE fill" },
+      "radius": [12, 12, 0, 0]
+    },
+    "promo-badge": {
+      "nodeId": "12:60",
+      "box": { "x": 899.5, "y": 20.25, "width": 80.5, "height": 24 },
+      "fill": { "value": "#EF444480" },
+      "radius": 12,
+      "text": { "fontFamily": "Inter", "fontSize": 12, "fontWeight": 700, "lineHeight": 16, "color": { "value": "#FFFFFF" } }
+    },
+    "legal-text": {
+      "nodeId": "12:70",
+      "box": { "x": 552, "y": 640, "width": 336, "height": 40, "heightFixed": true },
+      "text": { "unsupported": "mixed text styles" }
+    }
+  }
+}

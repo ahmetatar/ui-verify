@@ -1,5 +1,10 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
+import { getFileNodes, FigmaError } from './figma/client.js';
+import { buildSnapshot, DesignError, normalizeNodeId } from './figma/extract.js';
+import { validateSnapshot } from './snapshot/format.js';
 
 /** Exit codes, as PLAN.md "CLI" gives them. */
 export const EXIT = Object.freeze({ pass: 0, fail: 1, couldNotRun: 2, inconclusive: 3 });
@@ -8,7 +13,12 @@ const USAGE = `Usage: ui-verify <command> [options]
 
 Checks that a running UI matches its Figma design.
 
-Commands: none yet (figma snapshot and check come in the next release).
+Commands:
+  figma snapshot --file <key> --node <frame id> --ids <a,b,c> --out <file>
+      Reads the frame from Figma (FIGMA_TOKEN) and writes the snapshot of the layers named #a, #b, #c.
+      Exit 0 written, 1 a layer is missing, doubled or ambiguous, 2 could not run.
+  check <snapshot>...
+      Checks the snapshots' format. Exit 0 all valid, 1 any invalid, 2 no file given.
 
 Options:
   -h, --help     show this help
@@ -17,38 +27,143 @@ Options:
 Exit codes: 0 pass, 1 fail, 2 could not run, 3 inconclusive.
 `;
 
+/**
+ * @typedef {{ out: (text: string) => void, err: (text: string) => void }} IO
+ * @typedef {{ fetch?: typeof globalThis.fetch, env?: Record<string, string | undefined>, now?: () => Date }} Deps
+ */
+
 /** @returns {string} */
 const version = () => JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+
+/** @param {unknown} error */
+const messageOf = (error) => /** @type {Error} */ (error).message;
 
 /**
  * Runs the CLI.
  * @param {string[]} argv the arguments after the program name
- * @param {{ out: (text: string) => void, err: (text: string) => void }} io
+ * @param {IO} io
+ * @param {Deps} [deps] the network, environment and clock; tests pass their own
  * @returns {Promise<number>} the exit code
  */
-export async function main(argv, io) {
-  /** @type {ReturnType<typeof parseArgs>} */
-  let parsed;
+export async function main(argv, io, deps = {}) {
+  /** @param {string} message */
+  const usageError = (message) => {
+    io.err(`ui-verify: ${message}\n\n${USAGE}`);
+    return EXIT.couldNotRun;
+  };
   try {
-    parsed = parseArgs({
+    const [command, sub] = argv;
+    if (command === 'check') return await check(argv.slice(1), io);
+    if (command === 'figma' && sub === 'snapshot') return await figmaSnapshot(argv.slice(2), io, deps);
+    if (command === 'figma') return usageError(sub ? `unknown command "figma ${sub}"` : 'figma needs a subcommand: snapshot');
+
+    const { values, positionals } = parseArgs({
       args: argv,
       options: { help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' } },
       allowPositionals: true,
-      strict: true,
     });
+    if (values.version) {
+      io.out(`${version()}\n`);
+      return EXIT.pass;
+    }
+    if (values.help) {
+      io.out(USAGE);
+      return EXIT.pass;
+    }
+    if (positionals.length === 0) {
+      io.out(USAGE);
+      return EXIT.couldNotRun;
+    }
+    return usageError(`unknown command ${JSON.stringify(positionals[0])}`);
   } catch (error) {
-    io.err(`ui-verify: ${/** @type {Error} */ (error).message}\n\n${USAGE}`);
+    // parseArgs throws TypeErrors with a code for unknown or malformed options.
+    if (/** @type {{ code?: string }} */ (error).code?.startsWith('ERR_PARSE_ARGS')) return usageError(messageOf(error));
+    throw error;
+  }
+}
+
+/**
+ * ui-verify check <snapshot>...
+ * @param {string[]} args @param {IO} io
+ */
+async function check(args, io) {
+  const { positionals } = parseArgs({ args, allowPositionals: true });
+  if (positionals.length === 0) {
+    io.err(`ui-verify: check needs at least one snapshot file\n\n${USAGE}`);
     return EXIT.couldNotRun;
   }
-  const { values, positionals } = parsed;
-  if (values.version) {
-    io.out(`${version()}\n`);
+  let failed = false;
+  for (const file of positionals) {
+    /** @type {string[]} */
+    let errors;
+    try {
+      errors = validateSnapshot(JSON.parse(await readFile(file, 'utf8')));
+    } catch (error) {
+      errors = [/** @type {{ code?: string }} */ (error).code === 'ENOENT' ? 'no such file' : messageOf(error)];
+    }
+    if (errors.length === 0) {
+      io.out(`ok ${file}\n`);
+    } else {
+      failed = true;
+      io.err(`invalid ${file}\n${errors.map((e) => `  ${e}\n`).join('')}`);
+    }
+  }
+  return failed ? EXIT.fail : EXIT.pass;
+}
+
+/**
+ * ui-verify figma snapshot --file <key> --node <id> --ids <a,b,c> --out <file>
+ * @param {string[]} args @param {IO} io @param {Deps} deps
+ */
+async function figmaSnapshot(args, io, deps) {
+  const { values } = parseArgs({
+    args,
+    options: {
+      file: { type: 'string' },
+      node: { type: 'string' },
+      ids: { type: 'string' },
+      out: { type: 'string' },
+    },
+  });
+  const missing = ['file', 'node', 'ids', 'out'].filter((k) => !values[/** @type {keyof typeof values} */ (k)]);
+  if (missing.length > 0) {
+    io.err(`ui-verify: figma snapshot needs ${missing.map((k) => `--${k}`).join(', ')}\n\n${USAGE}`);
+    return EXIT.couldNotRun;
+  }
+  const fileKey = /** @type {string} */ (values.file);
+  const nodeId = normalizeNodeId(/** @type {string} */ (values.node));
+  const out = /** @type {string} */ (values.out);
+  const ids = [...new Set(/** @type {string} */ (values.ids).split(',').map((s) => s.trim()).filter(Boolean))];
+  if (ids.length === 0) {
+    io.err('ui-verify: --ids names no element\n');
+    return EXIT.couldNotRun;
+  }
+  const bad = ids.filter((id) => /\s|#/.test(id));
+  if (bad.length > 0) {
+    io.err(`ui-verify: an id holds whitespace or #: ${bad.join(', ')}\n`);
+    return EXIT.couldNotRun;
+  }
+
+  const env = deps.env ?? process.env;
+  try {
+    const response = await getFileNodes({ fileKey, nodeId, token: env.FIGMA_TOKEN, fetch: deps.fetch });
+    const fetchedAt = (deps.now ?? (() => new Date()))().toISOString().replace(/\.\d+Z$/, 'Z');
+    const snapshot = buildSnapshot(response, { fileKey, nodeId, ids, fetchedAt });
+    const errors = validateSnapshot(snapshot);
+    if (errors.length > 0) throw new Error(`ui-verify built an invalid snapshot (a bug):\n${errors.join('\n')}`);
+    await mkdir(dirname(out), { recursive: true });
+    await writeFile(out, `${JSON.stringify(snapshot, null, 2)}\n`);
+    io.out(`wrote ${out}: ${ids.length} element${ids.length === 1 ? '' : 's'} from "${snapshot.frame.name}" (${snapshot.frame.width}×${snapshot.frame.height})\n`);
     return EXIT.pass;
+  } catch (error) {
+    if (error instanceof DesignError) {
+      io.err(`ui-verify: the design does not name the elements:\n${error.problems.map((p) => `  ${p}\n`).join('')}`);
+      return EXIT.fail;
+    }
+    if (error instanceof FigmaError) {
+      io.err(`ui-verify: ${error.message}\n`);
+      return EXIT.couldNotRun;
+    }
+    throw error;
   }
-  if (values.help || positionals.length === 0) {
-    io.out(USAGE);
-    return values.help ? EXIT.pass : EXIT.couldNotRun;
-  }
-  io.err(`ui-verify: unknown command ${JSON.stringify(positionals[0])}\n\n${USAGE}`);
-  return EXIT.couldNotRun;
 }
