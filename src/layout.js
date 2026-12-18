@@ -12,12 +12,18 @@ import { validateSnapshot } from './snapshot/format.js';
  * @typedef {'box' | 'fill' | 'radius' | 'text' | 'layout'} Check
  * @typedef {{ id: string | null, property: string, status: 'fail' | 'inconclusive', message: string,
  *   expected?: unknown, actual?: unknown }} Finding
- * @typedef {{ tolerance: number, frame?: string, only?: readonly string[], checks?: readonly Check[],
+ * @typedef {{ tolerance?: number, frame?: string, only?: readonly string[], checks?: readonly Check[],
  *   skip?: Record<string, readonly Check[]> }} LayoutOptions
  * @typedef {{ findings: Finding[], checked: number, elements: number, frame: string }} LayoutResult
  */
 
 export const CHECKS = /** @type {const} */ (['box', 'fill', 'radius', 'text', 'layout']);
+
+/**
+ * The px a box may differ from the design unless the test says otherwise: the smallest whole px over the largest
+ * difference the benchmark measured between Figma and the browser for the same text (benchmark/RESULTS.md).
+ */
+export const DEFAULT_TOLERANCE = 2;
 
 /** Computed values are floats; differences below this are float noise, not a different value. */
 const NOISE = 0.01;
@@ -29,24 +35,34 @@ const show = (v) => (typeof v === 'string' ? v : JSON.stringify(v));
 /** @param {{ unsupported?: string } | object} v @returns {v is { unsupported: string }} */
 const isUnsupported = (v) => 'unsupported' in v;
 
+/**
+ * Whether a font face's CSS weight (`400`, `bold`, a variable font's range `100 900`) includes `weight`.
+ * @param {string} faceWeight @param {number} weight
+ */
+export function covers(faceWeight, weight) {
+  const named = { normal: '400', bold: '700' };
+  const [low, high = low] = faceWeight.trim().split(/\s+/).map((w) => Number(named[/** @type {'normal'} */ (w)] ?? w));
+  return weight >= low - NOISE && weight <= high + NOISE;
+}
+
 /** The failure for a bad option: a mistake in the test, not in the UI. */
 export class OptionError extends TypeError {}
 
 /**
  * @param {Snapshot} snapshot @param {LayoutOptions} options
- * @returns {{ ids: readonly string[], checks: Set<Check>, skip: Record<string, readonly Check[]> }}
+ * @returns {{ tolerance: number, ids: readonly string[], checks: Set<Check>, skip: Record<string, readonly Check[]> }}
  */
 function readOptions(snapshot, options) {
-  const { tolerance, only, checks = [...CHECKS], skip = {} } = options ?? {};
+  const { tolerance = DEFAULT_TOLERANCE, only, checks = [...CHECKS], skip = {} } = options ?? {};
   if (typeof tolerance !== 'number' || !Number.isFinite(tolerance) || tolerance < 0) {
-    throw new OptionError('expectLayout needs options.tolerance: the px a box may differ from the design (0 or more)');
+    throw new OptionError('options.tolerance is the px a box may differ from the design: a number, 0 or more');
   }
   const known = Object.keys(snapshot.elements);
   const unknownIds = [...(only ?? []), ...Object.keys(skip)].filter((id) => !known.includes(id));
   if (unknownIds.length > 0) throw new OptionError(`not in the snapshot: ${unknownIds.join(', ')}`);
   const unknownChecks = [...checks, ...Object.values(skip).flat()].filter((c) => !CHECKS.includes(c));
   if (unknownChecks.length > 0) throw new OptionError(`unknown checks: ${unknownChecks.join(', ')}; known: ${CHECKS.join(', ')}`);
-  return { ids: only ?? known, checks: new Set(checks), skip };
+  return { tolerance, ids: only ?? known, checks: new Set(checks), skip };
 }
 
 /**
@@ -128,10 +144,16 @@ export function compareElement(id, expected, actual, { tolerance, checks, boxRea
       const family = firstFamily(t.fontFamily);
       checked++;
       if (family.toLowerCase() !== text.fontFamily.toLowerCase()) fail('text.fontFamily', `${JSON.stringify(family)}, expected ${JSON.stringify(text.fontFamily)}`, { expected: text.fontFamily, actual: family });
+      else if (t.fontAvailable === false) fail('text.fontFamily', `the browser does not have ${JSON.stringify(family)}; the text shows in a fallback font`, { expected: text.fontFamily, actual: 'a fallback font' });
       const size = parsePx(t.fontSize);
       if (size === null) inconclusive('text.fontSize', `cannot read ${JSON.stringify(t.fontSize)}`);
       else exact('text.fontSize', size, text.fontSize);
       exact('text.fontWeight', Number(t.fontWeight), text.fontWeight);
+      const weight = Number(t.fontWeight);
+      if (t.fontAvailable !== false && t.faceWeights && Math.abs(weight - text.fontWeight) <= NOISE && !t.faceWeights.some((w) => covers(w, weight))) {
+        const has = t.faceWeights.length > 0 ? `it has ${t.faceWeights.join(', ')}` : 'none loaded';
+        fail('text.fontWeight', `the page has no ${weight} face of ${JSON.stringify(family)} (${has}); the text shows in another weight`, { expected: text.fontWeight, actual: 'another weight' });
+      }
       if (text.lineHeight === 'normal' || t.lineHeight === 'normal') {
         checked++;
         if (text.lineHeight !== t.lineHeight) fail('text.lineHeight', `${t.lineHeight === 'normal' ? 'normal' : round(parsePx(t.lineHeight) ?? NaN)}, expected ${text.lineHeight}`, { expected: text.lineHeight, actual: t.lineHeight });
@@ -182,7 +204,7 @@ export async function checkLayout(page, snapshotOrPath, options) {
   const snapshot = typeof snapshotOrPath === 'string' ? JSON.parse(await readFile(snapshotOrPath, 'utf8')) : snapshotOrPath;
   const errors = validateSnapshot(snapshot);
   if (errors.length > 0) throw new OptionError(`not a valid snapshot:\n${errors.join('\n')}`);
-  const { ids, checks, skip } = readOptions(snapshot, options);
+  const { tolerance, ids, checks, skip } = readOptions(snapshot, options);
 
   const raw = await page.evaluate(measureInPage, { ids: [...ids], frame: options.frame ?? null });
   /** @type {Finding[]} */
@@ -201,7 +223,7 @@ export async function checkLayout(page, snapshotOrPath, options) {
       continue;
     }
     const elementChecks = new Set([...checks].filter((c) => !(skip[id] ?? []).includes(c)));
-    const result = compareElement(id, snapshot.elements[id], actual, { tolerance: options.tolerance, checks: elementChecks, boxReadable });
+    const result = compareElement(id, snapshot.elements[id], actual, { tolerance, checks: elementChecks, boxReadable });
     findings.push(...result.findings);
     checked += result.checked;
   }

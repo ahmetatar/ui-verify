@@ -46,7 +46,7 @@ test('an unknown option names it and exits 2', () => {
 
 test('the package entry point loads', async () => {
   const mod = await import('@acproof/ui-verify');
-  assert.deepEqual(Object.keys(mod).sort(), ['MIN_TARGET', 'SNAPSHOT_VERSION', 'checkLayout', 'checkLayoutDefects', 'expectLayout', 'expectNoLayoutDefects', 'validateSnapshot']);
+  assert.deepEqual(Object.keys(mod).sort(), ['DEFAULT_TOLERANCE', 'MIN_TARGET', 'SNAPSHOT_VERSION', 'checkLayout', 'checkLayoutDefects', 'expectLayout', 'expectNoLayoutDefects', 'validateSnapshot']);
 });
 
 // check

@@ -7,7 +7,7 @@ import { formatReport } from './report.js';
 import { validateSnapshot } from './snapshot/format.js';
 
 /**
- * @typedef {{ url: string, snapshot: string, tolerance: number, width?: number, frame?: string, only?: string[],
+ * @typedef {{ url: string, snapshot: string, tolerance?: number, width?: number, frame?: string, only?: string[],
  *   skip?: Record<string, import('./layout.js').Check[]>, root?: string, allowOverlap?: [string, string][],
  *   minTarget?: number, json?: boolean }} CompareOptions
  * @typedef {{ out: (text: string) => void, err: (text: string) => void }} IO

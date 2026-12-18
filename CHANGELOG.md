@@ -5,6 +5,18 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A benchmark (`npm run bench`, benchmark/RESULTS.md): a login page built the way a developer would, against the
+  snapshot recorded from Figma, with changes each check must catch and changes it must not fail.
+- `text` fails when the page shows the text in a fallback font: a family the browser does not have, or a web font
+  with no face for the weight (the browser would draw another weight).
+
+### Changed
+
+- `tolerance` is optional: `DEFAULT_TOLERANCE` is 2px, the smallest whole px over the largest difference the benchmark
+  measured between Figma's and the browser's width of the same text (1.25px). `compare --tolerance` is optional too.
+
 ## [0.3.0] - 2026-12-18
 
 ### Added

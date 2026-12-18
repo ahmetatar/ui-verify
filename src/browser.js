@@ -3,7 +3,10 @@
 
 /**
  * @typedef {{ x: number, y: number, width: number, height: number }} Rect
- * @typedef {{ fontFamily: string, fontSize: string, fontWeight: string, lineHeight: string, color: string }} RawText
+ * @typedef {{ fontFamily: string, fontSize: string, fontWeight: string, lineHeight: string, color: string,
+ *   fontAvailable: boolean | null, faceWeights: string[] | null }} RawText fontAvailable: whether the browser has the
+ *   first family, null when the element shows no characters to try it on. faceWeights: the weights of the page's web
+ *   font faces for that family that did not fail to load, null when the page declares none (a font of the system)
  * @typedef {{ status: 'ok', box: Rect, backgroundColor: string, radii: string[], padding: string[], rowGap: string,
  *   columnGap: string, texts: RawText[] }} RawElement
  * @typedef {{ status: 'missing' } | { status: 'hidden' } | { status: 'many', count: number }} Absent
@@ -38,13 +41,52 @@ export async function measureInPage({ ids, frame }) {
     if (isField(el) || ownText(el)) return [el];
     return [...el.querySelectorAll('*')].filter((d) => rendered(d) && (isField(d) || ownText(d)));
   };
+  const GENERIC = ['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'math', 'emoji', 'fangsong',
+    'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded'];
+  const canvas = document.createElement('canvas').getContext('2d');
+  /** @param {CSSStyleDeclaration} cs @returns {{ name: string, generic: boolean }} the first family of `cs` */
+  const firstFamily = (cs) => {
+    const list = cs.fontFamily.trim();
+    const quoted = /^(["'])((?:\\.|(?!\1).)*)\1/.exec(list);
+    if (quoted) return { name: quoted[2].replace(/\\(.)/g, '$1'), generic: false };
+    const name = list.split(',')[0].trim();
+    return { name, generic: GENERIC.includes(name.toLowerCase()) };
+  };
+  /**
+   * Whether the browser has the first family of `cs` for `sample`: a family it lacks falls back, so the sample
+   * measures the same as with each generic family alone. A family it has differs from at least one of them.
+   * @param {CSSStyleDeclaration} cs @param {string} sample
+   */
+  const hasFont = (cs, sample) => {
+    const { name, generic } = firstFamily(cs);
+    if (generic) return true;
+    if (!canvas || !sample) return null;
+    /** @param {string} families */
+    const width = (families) => {
+      canvas.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${families}`;
+      return canvas.measureText(sample).width;
+    };
+    const family = `"${name.replace(/["\\]/g, '\\$&')}"`;
+    return ['monospace', 'serif', 'sans-serif'].some((g) => width(`${family}, ${g}`) !== width(g));
+  };
+  /** @param {CSSStyleDeclaration} cs */
+  const faceWeights = (cs) => {
+    const name = firstFamily(cs).name.toLowerCase();
+    const faces = [...document.fonts].filter((f) => f.family.replace(/^(["'])(.*)\1$/, '$2').toLowerCase() === name);
+    return faces.length === 0 ? null : faces.filter((f) => f.status !== 'error').map((f) => f.weight);
+  };
   /** @param {Element} el */
   const textOf = (el) => {
     const cs = getComputedStyle(el);
     const field = /** @type {HTMLInputElement} */ (el);
     // An empty field shows its placeholder, in the placeholder's color.
-    const color = isField(el) && !field.value && field.placeholder ? getComputedStyle(el, '::placeholder').color : cs.color;
-    return { fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, lineHeight: cs.lineHeight, color };
+    const placeholder = isField(el) && !field.value && field.placeholder;
+    const color = placeholder ? getComputedStyle(el, '::placeholder').color : cs.color;
+    const sample = isField(el)
+      ? (field.value || field.placeholder || '')
+      : [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim();
+    return { fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, lineHeight: cs.lineHeight, color,
+      fontAvailable: hasFont(cs, sample), faceWeights: faceWeights(cs) };
   };
 
   let origin = { x: -window.scrollX, y: -window.scrollY };

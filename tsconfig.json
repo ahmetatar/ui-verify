@@ -18,6 +18,7 @@
     ]
   },
   "include": [
+    "benchmark",
     "bin",
     "src",
     "test"

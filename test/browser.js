@@ -16,7 +16,9 @@ export function useBrowser() {
     /** The login page at 1440×900, with `css` added and `script` run on it. */
     async page(css = '', { width = 1440, html = LOGIN_HTML, script } = {}) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
-      await page.setContent(html);
+      // Opened from its file, so the page's relative font URLs resolve; other html replaces it at the same URL.
+      await page.goto(LOGIN_URL);
+      if (html !== LOGIN_HTML) await page.setContent(html);
       if (css) await page.addStyleTag({ content: css });
       if (script) await page.evaluate(script);
       return page;

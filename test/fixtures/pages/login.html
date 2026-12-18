@@ -1,12 +1,16 @@
 <!doctype html>
 <!-- The login screen drawn in Figma (test/fixtures/figma/README.md), built to match
-     test/fixtures/snapshots/login-desktop.recorded.json at 1440×900. Sizes that depend on font metrics are set
-     explicitly, so the page measures the same with or without Inter installed. -->
+     test/fixtures/snapshots/login-desktop.recorded.json at 1440×900. Inter comes from the devDependency
+     @fontsource/inter; sizes that depend on its metrics are set explicitly, so the page measures the same on any
+     machine. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Login</title>
 <style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(../../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(../../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 700; src: url(../../../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2) format("woff2"); }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Inter, sans-serif; background: #FFFFFF; }
   .hero { position: absolute; left: 0; top: 0; width: 1440px; height: 160px; border-radius: 12px 12px 0 0;

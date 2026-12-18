@@ -30,3 +30,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run typecheck
+      - run: npm run bench          # prints the benchmark's numbers on Linux

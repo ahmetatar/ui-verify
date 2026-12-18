@@ -27,7 +27,8 @@ const run = (...args) => new Promise((resolve) => {
 /** @param {string} css @returns {string} the URL of the login page with `css` added */
 const changedPage = (css) => {
   const file = join(mkdtempSync(join(tmpdir(), 'ui-verify-')), 'login.html');
-  writeFileSync(file, LOGIN_HTML.replace('</style>', `${css}\n</style>`));
+  // The base keeps the page's relative font URLs pointing at the fixture's.
+  writeFileSync(file, LOGIN_HTML.replace('<head>', `<head><base href="${LOGIN_URL}">`).replace('</style>', `${css}\n</style>`));
   return pathToFileURL(file).href;
 };
 
@@ -58,8 +59,8 @@ test('compare: a measured difference or a defect fails, exit 1', async () => {
   assert.match(overlap.stdout, /FAIL {10}overlap: hero-image and promo-badge overlap by 80×24px/);
 });
 
-test('compare --json: one finding per element and property, with expected and actual', async () => {
-  const r = await run('--url', changedPage('button { margin-left: 12px; }'), '--snapshot', SNAPSHOT, '--tolerance', '2', '--only', 'login-button', '--json', '--allow-overlap', 'hero-image:promo-badge');
+test('compare --json: one finding per element and property, with expected and actual; the default tolerance is 2', async () => {
+  const r = await run('--url', changedPage('button { margin-left: 12px; }'), '--snapshot', SNAPSHOT, '--only', 'login-button', '--json', '--allow-overlap', 'hero-image:promo-badge');
   assert.equal(r.status, 1);
   const json = JSON.parse(r.stdout);
   assert.equal(json.result, 'fail');
@@ -88,7 +89,7 @@ const closedPort = () => new Promise((resolve) => {
 test('compare: what keeps it from running exits 2', async () => {
   const closed = `http://127.0.0.1:${await closedPort()}/`;
   const cases = [
-    [['--url', LOGIN_URL, '--snapshot', SNAPSHOT], /compare needs --tolerance/],
+    [['--url', LOGIN_URL], /compare needs --snapshot/],
     [['--url', LOGIN_URL, '--snapshot', SNAPSHOT, '--tolerance', 'two'], /--tolerance takes a number of px/],
     [['--url', LOGIN_URL, '--snapshot', SNAPSHOT, '--tolerance', '0', '--only', 'nope'], /not in the snapshot: nope/],
     [['--url', LOGIN_URL, '--snapshot', SNAPSHOT, '--tolerance', '0', '--skip', 'login-button:colour'], /--skip: unknown check "colour"/],

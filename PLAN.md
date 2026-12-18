@@ -125,7 +125,10 @@ width. For each element in the snapshot (or `options.only`), finds `[data-testid
   frame at any other width; such a test passes `options.frame` (the test id of the container that matches the frame).
 - Text boxes whose height depends on rendering: `box` for a text element compares x, y and width; height only when the
   snapshot says the text has a fixed height.
-- `tolerance` (px) is required until the benchmark (phase 3) settles a default; a default is not guessed.
+- `tolerance` (px) defaults to 2, set by the benchmark (phase 3): Figma gives a text sized to its content a
+  whole-px box, and its Inter is not the web font's, so the same text measures differently. On the benchmark's five such
+  texts the browser was 0.64px narrower to 1.25px wider than Figma; 2 is the smallest whole px over the largest. A
+  box that hugs its text follows the words: another label changes its width (benchmark/RESULTS.md, limits).
 - "Exact" allows 0.01 for float noise in computed values. Font family names compare without case, as CSS does.
 - The text of an element is read where it shows: the element itself when it holds text or is a field, else the one
   rendered element inside that holds text (a button's label `span`), the same rule as the snapshot's. With none or
@@ -136,9 +139,13 @@ width. For each element in the snapshot (or `options.only`), finds `[data-testid
 - `options.checks` narrows every element, `options.skip: { id: ['fill'] }` one element: what the snapshot marks
   unsupported is inconclusive until the test leaves it out in its own code.
 - `checkLayout` returns the findings without throwing (for `compare` and evaluators); `expectLayout` throws.
-- The font is the first family the CSS names, not the one the browser rendered with, so a missing web font that falls
-  back is not caught. Catching it (CDP `getPlatformFontsForNode`, Chromium only) is decided with the benchmark
-  (phase 3).
+- The font is compared by the first family the CSS names, and the text must not show in a fallback: the browser
+  must have that family (a family it lacks makes the element's own characters measure, on a canvas, the same as each
+  generic family alone), and when the page loads it as a web font, a face that did not fail must cover the weight (or
+  the browser draws another weight). Chromium's CDP `getPlatformFontsForNode` was not used: Chromium only, and it
+  names the font file's family, not the CSS one. Not caught: a weight a system font lacks, synthesized bold or italic.
+  An element that draws no characters (an empty field with no placeholder) cannot show a fallback, so only its family
+  name is compared.
 - Content (the words, the numbers) is never compared: the design's sample text and the test's seed data differ.
 - One assertion error listing every failing element and property, then the test fails.
 
@@ -171,7 +178,7 @@ The AC test is locked by `acproof approve` and run by its Run, which is the proo
 ```
 ui-verify figma snapshot --file <key> --node <frame id> --ids <a,b,c> [--tokens <tokens.json>] --out <file>
 ui-verify check <snapshot>...                     the file's format; exit 0 or 1
-ui-verify compare --url <url> --snapshot <file> --tolerance <px> [--width <px>] [--frame <id>] [--only <ids>]
+ui-verify compare --url <url> --snapshot <file> [--tolerance <px>] [--width <px>] [--frame <id>] [--only <ids>]
                   [--skip <id:check,…>] [--root <id>] [--allow-overlap <a:b,…>] [--min-target <px>] [--json]
 ui-verify figma image --file <key> --node <id> --out <png>     (phase 6)
 ```
@@ -220,13 +227,18 @@ Each phase ends with its tests green and a release.
 
 ## Decided in the first session (2026-12-18)
 
-Phase 2: `tolerance` is required until phase 3 settles a default; `minTarget` defaults to WCAG 2.2's 24 px; a
-container's text is read from the one element inside that shows it, as the snapshot does.
+Phase 2: `minTarget` defaults to WCAG 2.2's 24 px; a container's text is read from the one element inside that shows
+it, as the snapshot does.
+
+Phase 3: the benchmark is benchmark/login.html (the login screen built as a developer would: mobile first, Inter as a
+web font from `@fontsource/inter`, the button hugging its label) against the recorded snapshot; benchmark/cases.js
+holds the changes, `npm run bench` writes benchmark/RESULTS.md, and test/benchmark.test.js holds every case to its
+expectation. `tolerance` defaults to 2 px; a fallback font fails `text` (see "The checks").
 
 
 - Layer naming: a marker `#<id>` in the layer name (see "The snapshot").
 - `box`: relative to the page by default; `options.frame` names a container (see "The checks").
-- Fonts: the first computed family; the rendered font is a phase 3 decision.
+- Fonts: the first computed family, and no fallback (phase 3).
 - `expectNoLayoutDefects`: named elements only, plus the page's horizontal scroll.
 
 ## Not in scope

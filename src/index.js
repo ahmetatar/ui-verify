@@ -8,5 +8,5 @@
  * @typedef {import('./defects.js').DefectOptions} DefectOptions
  */
 export { SNAPSHOT_VERSION, validateSnapshot } from './snapshot/format.js';
-export { checkLayout, expectLayout } from './layout.js';
+export { checkLayout, DEFAULT_TOLERANCE, expectLayout } from './layout.js';
 export { checkLayoutDefects, expectNoLayoutDefects, MIN_TARGET } from './defects.js';

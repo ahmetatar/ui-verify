@@ -21,9 +21,10 @@ Commands:
       Exit 0 written, 1 a layer is missing, doubled or ambiguous, 2 could not run.
   check <snapshot>...
       Checks the snapshots' format. Exit 0 all valid, 1 any invalid, 2 no file given.
-  compare --url <url> --snapshot <file> --tolerance <px> [options]
+  compare --url <url> --snapshot <file> [options]
       Opens the URL in Chromium at the frame's size and checks the page against the snapshot (expectLayout) and
       for layout defects (expectNoLayoutDefects). Exit 0 pass, 1 fail, 2 could not run, 3 inconclusive.
+        --tolerance <px>                the px a box may differ from the design (default 2)
         --width <px>                    the viewport width (default: the frame's)
         --frame <test id>               measure boxes from this element, not the page
         --only <a,b>                    check only these elements
@@ -207,7 +208,7 @@ function px(value, option) {
 class UsageError extends Error {}
 
 /**
- * ui-verify compare --url <url> --snapshot <file> --tolerance <px> [options]
+ * ui-verify compare --url <url> --snapshot <file> [options]
  * @param {string[]} args @param {IO} io
  */
 async function compareCommand(args, io) {
@@ -228,7 +229,7 @@ async function compareCommand(args, io) {
     },
   });
   try {
-    const missing = ['url', 'snapshot', 'tolerance'].filter((k) => values[/** @type {'url'} */ (k)] === undefined);
+    const missing = ['url', 'snapshot'].filter((k) => values[/** @type {'url'} */ (k)] === undefined);
     if (missing.length > 0) throw new UsageError(`compare needs ${missing.map((k) => `--${k}`).join(', ')}`);
     /** @type {Record<string, import('./layout.js').Check[]>} */
     const skip = {};
@@ -239,7 +240,7 @@ async function compareCommand(args, io) {
     const code = await compare({
       url: /** @type {string} */ (values.url),
       snapshot: /** @type {string} */ (values.snapshot),
-      tolerance: /** @type {number} */ (px(values.tolerance, '--tolerance')),
+      tolerance: px(values.tolerance, '--tolerance'),
       width: px(values.width, '--width'),
       frame: values.frame,
       only: values.only?.split(',').map((s) => s.trim()).filter(Boolean),

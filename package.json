@@ -37,6 +37,7 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "typecheck": "tsc -p tsconfig.json",
+    "bench": "node benchmark/run.js",
     "prepack": "tsc -p tsconfig.build.json"
   },
   "engines": {
@@ -54,6 +55,7 @@
     "access": "public"
   },
   "devDependencies": {
+    "@fontsource/inter": "5.3.2",
     "@playwright/test": "1.66.1",
     "@types/node": "20.19.43",
     "typescript": "7.1.2"

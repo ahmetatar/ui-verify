@@ -3,8 +3,8 @@
 Checks that a running UI matches its Figma design: the elements a test names are where the design puts them, with the
 sizes, colors, type and radii the design gives, and without layout defects (overflow, clipping, unwanted overlap).
 
-> **Status:** early (0.x). Snapshots, the Playwright checks and `compare` work; the default tolerance and token
-> names come next. See [PLAN.md](PLAN.md).
+> **Status:** early (0.x). Snapshots, the Playwright checks and `compare` work, measured by a
+> [benchmark](benchmark/RESULTS.md); token names come next. See [PLAN.md](PLAN.md).
 
 ## How it works
 
@@ -35,7 +35,7 @@ test('login matches the design', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 }); // the frame's size
   await page.goto('/login');
   await expectLayout(page, 'e2e/design/login.json', {
-    tolerance: 2,                         // px a box may differ; required for now
+    tolerance: 2,                         // px a box may differ (default 2)
     skip: { 'hero-image': ['fill'] },     // what the snapshot marks unsupported (an image fill)
   });
   await expectNoLayoutDefects(page, { allowOverlap: [['hero-image', 'promo-badge']] });
@@ -43,7 +43,8 @@ test('login matches the design', async ({ page }) => {
 ```
 
 `expectLayout` compares each named element's box, fill, radius, text style (family, size, weight, line height,
-color) and auto layout (padding, gap). A missing, doubled or hidden element, and anything it cannot read, is
+color) and auto layout (padding, gap). A text the page shows in a fallback font fails too: a family the browser does
+not have, or a web font loaded without the weight the design uses. A missing, doubled or hidden element, and anything it cannot read, is
 **inconclusive** and fails the test too. `expectNoLayoutDefects` looks at the named elements for sideways scroll,
 content past a clipping parent, cut text, overlaps and controls under 24×24 px.
 
@@ -61,7 +62,7 @@ ui-verify check e2e/design/*.json
 both `12-1` and `12:1` work). Commit the snapshot; tests read it, never Figma.
 
 ```sh
-ui-verify compare --url http://localhost:3000/login --snapshot e2e/design/login.json --tolerance 2 \
+ui-verify compare --url http://localhost:3000/login --snapshot e2e/design/login.json \
   --skip hero-image:fill --allow-overlap hero-image:promo-badge
 ```
 
@@ -81,6 +82,7 @@ npm ci
 npx playwright install chromium   # the checks' tests drive Chromium
 npm test
 npm run typecheck
+npm run bench                     # writes benchmark/RESULTS.md
 ```
 
 Plain ESM JavaScript with JSDoc types; no build step. `npm pack` emits the `.d.ts` files into `types/`.

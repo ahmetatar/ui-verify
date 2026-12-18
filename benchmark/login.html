@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- The login screen drawn in Figma (test/fixtures/figma/README.md), written the way a developer would build it:
+     mobile first with a desktop breakpoint, Inter loaded as a web font, and nothing sized from the font's metrics
+     (the button hugs its label). benchmark/run.js measures it against
+     test/fixtures/snapshots/login-desktop.recorded.json. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Login</title>
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 700; src: url(../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2) format("woff2"); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, sans-serif; background: #FFFFFF; }
+  .hero { position: relative; height: 120px; background-image: linear-gradient(90deg, #3B82F6, #F59E0B); }
+  .badge { position: absolute; right: 16px; top: 16px; width: 80px; height: 24px; display: flex; align-items: center;
+    justify-content: center; border-radius: 12px; background: rgba(239, 68, 68, 0.5); color: #FFFFFF;
+    font-weight: 700; font-size: 12px; line-height: 16px; }
+  .card { display: flex; flex-direction: column; gap: 24px; margin: 24px 16px; padding: 24px; border-radius: 16px;
+    background: #FFFFFF; }
+  h1 { margin: 0; font-weight: 700; font-size: 24px; line-height: 32px; color: #111827; }
+  input { height: 45px; padding: 12px 16px; border: 1px solid #D1D5DB; border-radius: 8px; background: #FFFFFF;
+    font: 400 16px Inter, sans-serif; }
+  input::placeholder { color: #6B7280; }
+  button { align-self: flex-start; padding: 12px 24px; border: 0; border-radius: 8px; background: #1F6FEB; color: #FFFFFF;
+    font: 600 16px/24px Inter, sans-serif; }
+  nav { display: flex; flex-wrap: wrap; justify-content: space-between; row-gap: 4px; }
+  nav a { font-size: 14px; line-height: 18px; color: #1F6FEB; text-decoration: none; }
+  .legal { margin: 0; height: 40px; font-size: 12px; line-height: 20px; color: #6B7280; }
+  @media (min-width: 1024px) {
+    .hero { height: 160px; border-radius: 12px 12px 0 0; }
+    .badge { right: 20px; top: 20px; }
+    .card { width: 400px; margin: 40px auto; padding: 32px; }
+  }
+</style>
+</head>
+<body>
+  <div class="hero" data-testid="hero-image"><span class="badge" data-testid="promo-badge">NEW</span></div>
+  <form class="card" data-testid="login-card">
+    <h1 data-testid="login-title">Sign in</h1>
+    <input data-testid="email-field" type="email" placeholder="you@example.com">
+    <button data-testid="login-button" type="submit">Sign in</button>
+    <nav data-testid="footer-links"><a href="#forgot">Forgot password?</a><a href="#signup">Sign up</a></nav>
+    <p class="legal" data-testid="legal-text">By signing in you accept the <strong>Terms.</strong></p>
+  </form>
+</body>
+</html>

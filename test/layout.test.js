@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkLayout, expectLayout } from '../src/index.js';
-import { useBrowser } from './browser.js';
+import { checkLayout, DEFAULT_TOLERANCE, expectLayout } from '../src/index.js';
+import { covers } from '../src/layout.js';
+import { LOGIN_HTML, useBrowser } from './browser.js';
 import { fixture } from './helpers.js';
 
 const browser = useBrowser();
@@ -47,6 +48,12 @@ test('box: a shift beyond the tolerance fails with its size; within it passes', 
   assert.deepEqual(await findings(css, { tolerance: 12 }), []);
 });
 
+test('box: without options.tolerance a box may be 2px off the design (DEFAULT_TOLERANCE, from the benchmark)', async () => {
+  assert.equal(DEFAULT_TOLERANCE, 2);
+  assert.deepEqual(await findings('[data-testid=login-button] { margin-left: 2px; }', { tolerance: undefined }), []);
+  assert.deepEqual(await findings('[data-testid=login-button] { margin-left: 3px; }', { tolerance: undefined }), ['fail login-button box.x: 555, expected 552 ±2 (3 off)']);
+});
+
 test('box: a text that grows with its content is not held to the design\'s height', async () => {
   const got = await findings('', {}, { script: "document.querySelector('h1').textContent = 'Sign in to your account with your email address and password'" });
   // How many lines it wraps to depends on the font installed; that it grows is enough.
@@ -85,6 +92,71 @@ test('text: family, size, weight, line height and color', async () => {
   assert.deepEqual(await findings('button { line-height: normal; }'), ['fail login-button text.lineHeight: normal, expected 24']);
   assert.deepEqual(await findings('input { line-height: 19px; }'), ['fail email-field text.lineHeight: 19, expected normal']);
   assert.deepEqual(await findings('h1 { color: #111111; }'), ['fail login-title text.color: #111111, expected #111827']);
+});
+
+test('text: a family the browser lacks shows in a fallback font and fails; one it has, or a generic family, passes', async () => {
+  /** @param {string} family */
+  const designed = (family) => {
+    const s = structuredClone(SNAPSHOT);
+    for (const id of ['login-button', 'email-field']) /** @type {any} */ (s.elements[id]).text.fontFamily = family;
+    return s;
+  };
+  /** @param {string} family @param {string} css @param {string} [script] */
+  const fonts = async (family, css, script) => {
+    const page = await browser.page(css, { script });
+    try {
+      const result = await checkLayout(page, designed(family), { tolerance: 0, only: ['login-button', 'email-field'], checks: ['text'] });
+      return result.findings.map((f) => `${f.status} ${f.message}`);
+    } finally {
+      await page.close();
+    }
+  };
+  const brand = 'button, input { font-family: "Brand Sans", sans-serif; }';
+  const face = (/** @type {string} */ url) => `@font-face { font-family: "Brand Sans"; font-weight: 400 700; src: url(${url}) format("woff2"); }`;
+  const inter600 = '../../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2';
+  assert.deepEqual(await fonts('Brand Sans', brand), [
+    'fail login-button text.fontFamily: the browser does not have "Brand Sans"; the text shows in a fallback font',
+    'fail email-field text.fontFamily: the browser does not have "Brand Sans"; the text shows in a fallback font',
+  ]);
+  assert.deepEqual(await fonts('Brand Sans', `${face('missing.woff2')} ${brand}`), [
+    'fail login-button text.fontFamily: the browser does not have "Brand Sans"; the text shows in a fallback font',
+    'fail email-field text.fontFamily: the browser does not have "Brand Sans"; the text shows in a fallback font',
+  ]);
+  assert.deepEqual(await fonts('Brand Sans', `${face(inter600)} ${brand}`), []);
+  assert.deepEqual(await fonts('sans-serif', 'button, input { font-family: sans-serif; }'), []);
+  // A field with no value and no placeholder draws no characters: nothing can show in a fallback.
+  assert.deepEqual(await fonts('Brand Sans', `${brand} input { color: #6B7280; }`, "document.querySelector('input').removeAttribute('placeholder')"), [
+    'fail login-button text.fontFamily: the browser does not have "Brand Sans"; the text shows in a fallback font',
+  ]);
+});
+
+test('text: a weight the page loads no face for shows in another weight and fails', async () => {
+  const face600 = /^ {2}@font-face .*font-weight: 600.*$/m;
+  assert.match(LOGIN_HTML, face600);
+  const only = { only: ['login-button'], checks: /** @type {const} */ (['text']) };
+  const message = 'fail login-button text.fontWeight: the page has no 600 face of "Inter" (it has 400, 700); the text shows in another weight';
+  assert.deepEqual(await findings('', only, { html: LOGIN_HTML.replace(face600, '') }), [message]);
+  const broken = LOGIN_HTML.replace(face600, (line) => line.replace(/url\([^)]*\)/, 'url(missing.woff2)'));
+  // A face that fails to load leaves the browser no Inter at that weight: it falls back to the next family.
+  assert.deepEqual(await findings('', only, { html: broken }), ['fail login-button text.fontFamily: the browser does not have "Inter"; the text shows in a fallback font']);
+  const face400 = /^ {2}@font-face .*font-weight: 400.*$/m;
+  const without600broken400 = LOGIN_HTML.replace(face600, '').replace(face400, (line) => line.replace(/url\([^)]*\)/, 'url(missing.woff2)'));
+  assert.deepEqual(await findings('', only, { html: without600broken400 }), [message.replace('400, 700', '700')]);
+  const variable = LOGIN_HTML.replace(face600, (line) => line.replace('font-weight: 600', 'font-weight: 500 650'));
+  assert.deepEqual(await findings('', only, { html: variable }), []);
+  // A system font is not among the page's faces: its weights cannot be read, so only its family is checked.
+  assert.deepEqual(await findings('button { font-family: sans-serif; }', only), ['fail login-button text.fontFamily: "sans-serif", expected "Inter"']);
+});
+
+test('covers: a face\'s weight, keyword or variable range', () => {
+  assert.equal(covers('600', 600), true);
+  assert.equal(covers('700', 600), false);
+  assert.equal(covers('normal', 400), true);
+  assert.equal(covers('bold', 700), true);
+  assert.equal(covers('bold', 600), false);
+  assert.equal(covers('100 900', 600), true);
+  assert.equal(covers('100 500', 600), false);
+  assert.equal(covers('600 900', 599), false);
 });
 
 test('text: an empty field is read through its placeholder', async () => {
@@ -144,8 +216,8 @@ test('options.checks narrows every element; options.skip one element', async () 
 
 test('bad options and bad snapshots are the test\'s mistake: a TypeError before anything is measured', async () => {
   const page = await browser.page();
-  await assert.rejects(checkLayout(page, SNAPSHOT, /** @type {any} */ ({})), { name: 'TypeError', message: /needs options.tolerance/ });
-  await assert.rejects(checkLayout(page, SNAPSHOT, { tolerance: -1 }), /needs options.tolerance/);
+  await assert.rejects(checkLayout(page, SNAPSHOT, /** @type {any} */ ({ tolerance: '2' })), { name: 'TypeError', message: /options.tolerance is the px a box may differ/ });
+  await assert.rejects(checkLayout(page, SNAPSHOT, { tolerance: -1 }), /options.tolerance is the px a box may differ/);
   await assert.rejects(checkLayout(page, SNAPSHOT, { tolerance: 0, only: ['nope'] }), /not in the snapshot: nope/);
   await assert.rejects(checkLayout(page, SNAPSHOT, { tolerance: 0, skip: { nope: ['box'] } }), /not in the snapshot: nope/);
   await assert.rejects(checkLayout(page, SNAPSHOT, { tolerance: 0, checks: /** @type {any} */ (['colour']) }), /unknown checks: colour/);
