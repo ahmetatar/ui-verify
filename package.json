@@ -1,6 +1,6 @@
 {
   "name": "@acproof/ui-verify",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Check that a running UI matches its Figma design: positions, sizes, colors, type and radii of named elements, and no layout defects.",
   "keywords": [
     "figma",
