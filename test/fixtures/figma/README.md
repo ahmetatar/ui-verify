@@ -18,8 +18,9 @@ What the recording showed that the types leave open:
 ## `errors.recorded.json`: recorded
 
 Figma's answers, recorded 2026-12-18, to a wrong token (403), a file key that does not exist (404), a malformed node
-id (400) and a node id the file does not have (200 with the node `null`). A 429 is not recorded: provoking one means
-hammering the API, so its test uses the header names Figma exposes with made-up values.
+id (400), a node id the file does not have (200 with the node `null`), and a rate limit (429, with the headers
+`Retry-After`, `X-Figma-Plan-Tier` and `X-Figma-Rate-Limit-Type`; the Starter-plan file had used up its file-nodes calls
+and Figma asked for 390521 seconds, about four and a half days).
 
 ## `login-desktop.nodes.json`: written by hand
 

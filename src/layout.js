@@ -11,7 +11,7 @@ import { validateSnapshot } from './snapshot/format.js';
  * @typedef {import('./snapshot/format.js').Element} Element
  * @typedef {'box' | 'fill' | 'radius' | 'text' | 'layout'} Check
  * @typedef {{ id: string | null, property: string, status: 'fail' | 'inconclusive', message: string,
- *   expected?: unknown, actual?: unknown }} Finding
+ *   expected?: unknown, actual?: unknown, token?: string }} Finding
  * @typedef {{ tolerance?: number, frame?: string, only?: readonly string[], checks?: readonly Check[],
  *   skip?: Record<string, readonly Check[]> }} LayoutOptions
  * @typedef {{ findings: Finding[], checked: number, elements: number, frame: string }} LayoutResult
@@ -88,12 +88,13 @@ export function compareElement(id, expected, actual, { tolerance, checks, boxRea
     checked++;
     if (Math.abs(actualValue - expectedValue) > NOISE) fail(property, `${round(actualValue)}, expected ${expectedValue}`, { expected: expectedValue, actual: round(actualValue) });
   };
-  /** @param {string} property @param {string} raw @param {{ value: string }} color */
+  /** @param {string} property @param {string} raw @param {{ value: string, token?: string }} color */
   const sameColor = (property, raw, color) => {
     const value = parseColor(raw);
     if (value === null) return inconclusive(property, `cannot read the color ${JSON.stringify(raw)}`);
     checked++;
-    if (value !== color.value) fail(property, `${value}, expected ${color.value}`, { expected: color.value, actual: value });
+    const token = color.token ? ` (${color.token})` : '';
+    if (value !== color.value) fail(property, `${value}, expected ${color.value}${token}`, { expected: color.value, actual: value, ...(color.token ? { token: color.token } : {}) });
   };
 
   if (checks.has('box')) {

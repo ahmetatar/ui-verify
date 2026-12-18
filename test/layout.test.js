@@ -72,6 +72,18 @@ test('fill: another color, another alpha', async () => {
   assert.deepEqual(await findings('.card { background: transparent; }'), ['fail login-card fill: #00000000, expected #FFFFFF']);
 });
 
+test('fill and text.color: a token the snapshot names is in the message', async () => {
+  const named = structuredClone(SNAPSHOT);
+  /** @type {any} */ (named.elements['login-button']).fill.token = 'color.accent.default';
+  const page = await browser.page('button { background: #000000; }');
+  try {
+    const { findings } = await checkLayout(page, named, { only: ['login-button'], checks: ['fill'] });
+    assert.deepEqual(findings, [{ id: 'login-button', property: 'fill', status: 'fail', message: 'login-button fill: #000000, expected #1F6FEB (color.accent.default)', expected: '#1F6FEB', actual: '#000000', token: 'color.accent.default' }]);
+  } finally {
+    await page.close();
+  }
+});
+
 test('fill: a color it cannot read is inconclusive', async () => {
   assert.deepEqual(await findings('button { background: oklch(0.6 0.2 260); }'), ['inconclusive login-button fill: cannot read the color "oklch(0.6 0.2 260)"']);
 });

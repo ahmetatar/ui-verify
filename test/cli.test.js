@@ -130,6 +130,38 @@ test('figma snapshot: writes the snapshot, asking Figma for the frame with the t
   assert.equal(r.out, `wrote ${out}: 8 elements from "Login / Desktop" (1440×900)\n`);
 });
 
+const RECORDED = readFileSync(new URL('fixtures/figma/login-desktop.recorded.nodes.json', import.meta.url), 'utf8');
+const TOKENS = fileURLToPath(new URL('fixtures/tokens/login.tokens.json', import.meta.url));
+const RECORDED_IDS = ['--file', 'Az2U56YXCbfdgvOud3JvQf', '--node', '1:2', '--ids', 'login-card,login-title,email-field,login-button,footer-links,hero-image,promo-badge,legal-text'];
+
+test('figma snapshot --tokens: names the colors one token names, and lists the ones it leaves', async () => {
+  const out = outFile();
+  const r = await snapshot([...RECORDED_IDS, '--tokens', TOKENS, '--out', out], { body: RECORDED });
+  assert.equal(r.code, 0, r.err);
+  const written = JSON.parse(readFileSync(out, 'utf8'));
+  assert.deepEqual(written.elements['login-button'].fill, { value: '#1F6FEB', variableId: 'VariableID:1:11', token: 'color.accent.default' });
+  assert.deepEqual(written.elements['email-field'].text.color, { value: '#6B7280' });
+  assert.match(r.out, /token names: 7\n {2}login-card fill #FFFFFF: color.white \(value\)\n/);
+  assert.match(r.out, /login-button fill #1F6FEB: color.accent.default \(variable id\)/);
+  assert.equal(r.err, 'ui-verify: colors to look at:\n  email-field text.color #6B7280: 2 tokens hold it (color.gray.500, color.text.muted); no name\n');
+  // Without --tokens nothing is named.
+  const plain = outFile();
+  await snapshot([...RECORDED_IDS, '--out', plain], { body: RECORDED });
+  assert.equal(JSON.parse(readFileSync(plain, 'utf8')).elements['login-button'].fill.token, undefined);
+});
+
+test('figma snapshot --tokens: a file it cannot read exits 2 before asking Figma', async () => {
+  const missing = await snapshot([...RECORDED_IDS, '--tokens', '/no/such.json', '--out', outFile()]);
+  assert.equal(missing.code, 2);
+  assert.match(missing.err, /cannot read \/no\/such\.json: ENOENT/);
+  const broken = await snapshot([...RECORDED_IDS, '--tokens', tempFile('{"a": {"$type": "color", "$value": "{b}"}}'), '--out', outFile()]);
+  assert.equal(broken.code, 2);
+  assert.equal(broken.err, 'ui-verify: the tokens file cannot be read:\n  a: names {b}, which is not a token\n');
+  const notJson = await snapshot([...RECORDED_IDS, '--tokens', tempFile('{'), '--out', outFile()]);
+  assert.equal(notJson.code, 2);
+  assert.equal([missing, broken, notJson].flatMap((r) => r.calls).length, 0);
+});
+
 test('figma snapshot: a missing layer exits 1 and writes nothing', async () => {
   const out = outFile();
   const r = await snapshot(['--file', 'AbC123', '--node', '12:1', '--ids', 'login-card,signup-link', '--out', out]);
@@ -164,11 +196,8 @@ test('figma snapshot: Figma\'s recorded errors exit 2 with its reason and a hint
 });
 
 test('figma snapshot: rate limits, other answers and network errors exit 2 with a reason', async () => {
-  // Not recorded: provoking a 429 would mean hammering Figma's API. The header names are the ones Figma's responses
-  // expose (Access-Control-Expose-Headers); their values here are made up.
   const cases = [
-    [{ status: 429, body: '', headers: { 'retry-after': '60', 'x-figma-plan-tier': 'starter', 'x-figma-rate-limit-type': 'low' } },
-      'Figma answered 429: rate limited; retry after 60 seconds; plan tier starter; limit type low'],
+    [ERRORS.rateLimited, 'Figma answered 429 (Rate limit exceeded): rate limited; retry after 390521 seconds; plan tier starter; limit type high'],
     [{ status: 429, body: '' }, 'Figma answered 429: rate limited; retry after a while (Figma sent no Retry-After)'],
     [{ status: 500, body: 'upstream exploded' }, 'Figma answered 500 (upstream exploded)'],
     [{ status: 502, body: '' }, 'Figma answered 502'],
@@ -191,9 +220,9 @@ test('figma snapshot: missing options, bad ids and unknown options exit 2', asyn
   assert.match(hash.err, /an id holds whitespace or #: #login-button/);
   const empty = await snapshot(['--file', 'k', '--node', '1:1', '--ids', ' , ', '--out', outFile()]);
   assert.equal(empty.code, 2);
-  const unknown = await snapshot([...ALL, '--out', outFile(), '--tokens', 't.json']);
+  const unknown = await snapshot([...ALL, '--out', outFile(), '--theme', 't.json']);
   assert.equal(unknown.code, 2);
-  assert.match(unknown.err, /--tokens/);
+  assert.match(unknown.err, /--theme/);
   assert.equal(unknown.calls.length, 0);
 });
 

@@ -236,6 +236,16 @@ web font from `@fontsource/inter`, the button hugging its label) against the rec
 holds the changes, `npm run bench` writes benchmark/RESULTS.md, and test/benchmark.test.js holds every case to its
 expectation. `tolerance` defaults to 3 px; a fallback font fails `text` (see "The checks").
 
+Phase 4: `--tokens` reads the W3C format (DTCG 2025.10): groups give `$type`, aliases `{group.token}` resolve, colors
+are the srgb object or a hex or `rgb()` string (what Figma's sample exporter and older files write); a color in another
+space is matched by id only. Only colors get names (the snapshot has no token field for radii or type). Figma documents
+no `$extensions` key for a variable id, so `"com.figma": { "variableId": … }` is ui-verify's own convention, checked by
+nothing outside it. A color with several candidate tokens gets no name; it, and a token found by id whose value differs
+from the design's, are listed on stderr, and the snapshot is still written (exit 0): the value check does not depend on
+the name. A tokens file with a broken alias, an alias loop or a color token that is no color exits 2 before Figma is
+called. A failing color check names its token. Figma's 429 was recorded on the test file (Starter plan): it asked for
+390521 seconds, so a snapshot of a Starter file can be blocked for days.
+
 
 - Layer naming: a marker `#<id>` in the layer name (see "The snapshot").
 - `box`: relative to the page by default; `options.frame` names a container (see "The checks").

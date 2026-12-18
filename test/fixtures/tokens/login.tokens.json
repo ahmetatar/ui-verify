@@ -1,0 +1,31 @@
+{
+  "color": {
+    "$type": "color",
+    "white": { "$value": { "colorSpace": "srgb", "components": [1, 1, 1], "hex": "#ffffff" } },
+    "gray": {
+      "500": { "$value": "#6b7280" },
+      "900": { "$value": { "colorSpace": "srgb", "components": [0.06666666666666667, 0.09411764705882353, 0.15294117647058825] } }
+    },
+    "blue": {
+      "600": { "$value": "#1F6FEB" }
+    },
+    "accent": {
+      "default": {
+        "$value": "{color.blue.600}",
+        "$extensions": { "com.figma": { "variableId": "VariableID:1:11" } }
+      }
+    },
+    "danger": {
+      "translucent": { "$value": { "colorSpace": "srgb", "components": [0.9372549019607843, 0.26666666666666666, 0.26666666666666666], "alpha": 0.5 } }
+    },
+    "text": {
+      "muted": { "$value": "{color.gray.500}" }
+    },
+    "brand": { "$value": { "colorSpace": "display-p3", "components": [0.2, 0.4, 0.9] } }
+  },
+  "space": {
+    "$type": "dimension",
+    "md": { "$value": { "value": 16, "unit": "px" } },
+    "gutter": { "$value": "{space.md}" }
+  }
+}

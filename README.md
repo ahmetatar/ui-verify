@@ -4,7 +4,7 @@ Checks that a running UI matches its Figma design: the elements a test names are
 sizes, colors, type and radii the design gives, and without layout defects (overflow, clipping, unwanted overlap).
 
 > **Status:** early (0.x). Snapshots, the Playwright checks and `compare` work, measured by a
-> [benchmark](benchmark/RESULTS.md); token names come next. See [PLAN.md](PLAN.md).
+> [benchmark](benchmark/RESULTS.md); colors can carry token names. See [PLAN.md](PLAN.md).
 
 ## How it works
 
@@ -60,6 +60,19 @@ ui-verify check e2e/design/*.json
 
 `--file` is the key in the Figma URL (`figma.com/design/<key>/…`), `--node` the frame's id (`node-id=12-1` in the URL;
 both `12-1` and `12:1` work). Commit the snapshot; tests read it, never Figma.
+
+`--tokens tokens.json` names the snapshot's colors from a design tokens file in the
+[W3C format](https://www.designtokens.org/TR/2025.10/format/) (colors as `{ "colorSpace": "srgb", "components": [...] }`
+or hex strings; aliases as `{group.token}`). A color gets the name of the token that carries its Figma variable id, else
+of the one token with its value; with several, it gets none and the command lists it. Figma's variable names need an
+Enterprise plan through the API, so the id is matched through the tokens file:
+
+```json
+{ "color": { "$type": "color", "accent": { "default": {
+  "$value": "#1F6FEB", "$extensions": { "com.figma": { "variableId": "VariableID:1:11" } } } } } }
+```
+
+A failing check then names the token: `login-button fill: #000000, expected #1F6FEB (color.accent.default)`.
 
 ```sh
 ui-verify compare --url http://localhost:3000/login --snapshot e2e/design/login.json \

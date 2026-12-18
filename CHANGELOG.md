@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `figma snapshot --tokens <tokens.json>` names the snapshot's colors from a design tokens file (W3C format): the
+  token carrying the color's Figma variable id in `$extensions["com.figma"].variableId`, else the one token with its
+  value. Colors several tokens could name stay unnamed and are listed; so are tokens whose value differs from the
+  design's. A failing `fill` or `text.color` names its token.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added

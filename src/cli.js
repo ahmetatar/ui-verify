@@ -7,6 +7,7 @@ import { buildSnapshot, DesignError, normalizeNodeId } from './figma/extract.js'
 import { compare, CouldNotRun } from './compare.js';
 import { CHECKS, OptionError } from './layout.js';
 import { validateSnapshot } from './snapshot/format.js';
+import { nameColors, readTokens, TokensError } from './tokens.js';
 
 /** Exit codes, as PLAN.md "CLI" gives them. */
 export const EXIT = Object.freeze({ pass: 0, fail: 1, couldNotRun: 2, inconclusive: 3 });
@@ -16,8 +17,10 @@ const USAGE = `Usage: ui-verify <command> [options]
 Checks that a running UI matches its Figma design.
 
 Commands:
-  figma snapshot --file <key> --node <frame id> --ids <a,b,c> --out <file>
+  figma snapshot --file <key> --node <frame id> --ids <a,b,c> [--tokens <tokens.json>] --out <file>
       Reads the frame from Figma (FIGMA_TOKEN) and writes the snapshot of the layers named #a, #b, #c.
+      --tokens names the colors from a design tokens file (W3C format): the token carrying the color's
+      Figma variable id in $extensions["com.figma"].variableId, else the one token with its value.
       Exit 0 written, 1 a layer is missing, doubled or ambiguous, 2 could not run.
   check <snapshot>...
       Checks the snapshots' format. Exit 0 all valid, 1 any invalid, 2 no file given.
@@ -137,6 +140,7 @@ async function figmaSnapshot(args, io, deps) {
       file: { type: 'string' },
       node: { type: 'string' },
       ids: { type: 'string' },
+      tokens: { type: 'string' },
       out: { type: 'string' },
     },
   });
@@ -159,16 +163,33 @@ async function figmaSnapshot(args, io, deps) {
     return EXIT.couldNotRun;
   }
 
+  /** @type {import('./tokens.js').ColorToken[] | null} */
+  let tokens = null;
+  if (values.tokens) {
+    try {
+      tokens = readTokens(JSON.parse(await readFile(values.tokens, 'utf8')));
+    } catch (error) {
+      const reason = error instanceof TokensError ? error.message : `cannot read ${values.tokens}: ${messageOf(error)}`;
+      io.err(`ui-verify: ${reason}\n`);
+      return EXIT.couldNotRun;
+    }
+  }
+
   const env = deps.env ?? process.env;
   try {
     const response = await getFileNodes({ fileKey, nodeId, token: env.FIGMA_TOKEN, fetch: deps.fetch });
     const fetchedAt = (deps.now ?? (() => new Date()))().toISOString().replace(/\.\d+Z$/, 'Z');
     const snapshot = buildSnapshot(response, { fileKey, nodeId, ids, fetchedAt });
+    const naming = tokens ? nameColors(snapshot, tokens) : null;
     const errors = validateSnapshot(snapshot);
     if (errors.length > 0) throw new Error(`ui-verify built an invalid snapshot (a bug):\n${errors.join('\n')}`);
     await mkdir(dirname(out), { recursive: true });
     await writeFile(out, `${JSON.stringify(snapshot, null, 2)}\n`);
     io.out(`wrote ${out}: ${ids.length} element${ids.length === 1 ? '' : 's'} from "${snapshot.frame.name}" (${snapshot.frame.width}×${snapshot.frame.height})\n`);
+    if (naming) {
+      io.out(`token names: ${naming.named.length}\n${naming.named.map((line) => `  ${line}\n`).join('')}`);
+      if (naming.notes.length > 0) io.err(`ui-verify: colors to look at:\n${naming.notes.map((line) => `  ${line}\n`).join('')}`);
+    }
     return EXIT.pass;
   } catch (error) {
     if (error instanceof DesignError) {
