@@ -31,3 +31,4 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run bench          # prints the benchmark's numbers on Linux
+        if: ${{ !cancelled() }}
