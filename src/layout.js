@@ -50,7 +50,7 @@ export function covers(faceWeight, weight) {
 export class OptionError extends TypeError {}
 
 /**
- * @param {Snapshot} snapshot @param {LayoutOptions} options
+ * @param {Snapshot} snapshot @param {LayoutOptions} [options]
  * @returns {{ tolerance: number, ids: readonly string[], checks: Set<Check>, skip: Record<string, readonly Check[]> }}
  */
 function readOptions(snapshot, options) {
@@ -199,7 +199,7 @@ export function compareElement(id, expected, actual, { tolerance, checks, boxRea
  * Measures the page and compares it with the snapshot; never throws for a difference.
  * @param {import('@playwright/test').Page} page
  * @param {Snapshot | string} snapshotOrPath a snapshot, or the path of its JSON file
- * @param {LayoutOptions} options
+ * @param {LayoutOptions} [options]
  * @returns {Promise<LayoutResult>}
  */
 export async function checkLayout(page, snapshotOrPath, options) {
@@ -208,13 +208,13 @@ export async function checkLayout(page, snapshotOrPath, options) {
   if (errors.length > 0) throw new OptionError(`not a valid snapshot:\n${errors.join('\n')}`);
   const { tolerance, ids, checks, skip } = readOptions(snapshot, options);
 
-  const raw = await page.evaluate(measureInPage, { ids: [...ids], frame: options.frame ?? null });
+  const raw = await page.evaluate(measureInPage, { ids: [...ids], frame: options?.frame ?? null });
   /** @type {Finding[]} */
   const findings = [];
   let checked = 0;
   let boxReadable = null;
   if (raw.frame && raw.frame.status !== 'ok') {
-    boxReadable = `the frame element ${JSON.stringify(options.frame)} is ${describeAbsent(raw.frame)}`;
+    boxReadable = `the frame element ${JSON.stringify(options?.frame)} is ${describeAbsent(raw.frame)}`;
   } else if (Math.abs(raw.viewportWidth - snapshot.frame.width) > NOISE) {
     boxReadable = `the page is ${raw.viewportWidth}px wide; the frame "${snapshot.frame.name}" is ${snapshot.frame.width}px`;
   }
@@ -242,7 +242,7 @@ export function describeAbsent(absent) {
  * Asserts that the page matches the snapshot: one error listing every failing and inconclusive element and property.
  * @param {import('@playwright/test').Page} page
  * @param {Snapshot | string} snapshot a snapshot, or the path of its JSON file
- * @param {LayoutOptions} options
+ * @param {LayoutOptions} [options]
  * @returns {Promise<LayoutResult>} when nothing failed and nothing was inconclusive
  */
 export async function expectLayout(page, snapshot, options) {

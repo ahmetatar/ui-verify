@@ -41,6 +41,15 @@ test('the page built from the design matches the recorded snapshot, but for what
   await page.close();
 });
 
+test('options may be left out: the defaults check every element', async () => {
+  const page = await browser.page();
+  const result = await checkLayout(page, SNAPSHOT);
+  assert.equal(result.elements, 8);
+  assert.deepEqual(result.findings.map((f) => f.status), ['inconclusive', 'inconclusive']);
+  await assert.rejects(expectLayout(page, SNAPSHOT_PATH), /expectLayout: 0 failed, 2 inconclusive, in 8 elements/);
+  await page.close();
+});
+
 test('box: a shift beyond the tolerance fails with its size; within it passes', async () => {
   const css = '[data-testid=login-button] { margin-left: 12px; }';
   assert.deepEqual(await findings(css), ['fail login-button box.x: 564, expected 552 ±0 (12 off)']);

@@ -246,6 +246,15 @@ the name. A tokens file with a broken alias, an alias loop or a color token that
 called. A failing color check names its token. Figma's 429 was recorded on the test file (Starter plan): it asked for
 390521 seconds, so a snapshot of a Starter file can be blocked for days.
 
+Phase 5 (acproof-ui): Contracts names a snapshot on one line with the ids checked against it
+(`` `e2e/acceptance/login/design/desktop.json`: `login-card`, `login-button` ``): a code span ending in
+`design/<file>.json` is a snapshot, and the plain names (no dot or slash, so no token or route) after it in the same
+paragraph or table cell are its ids. Besides a missing file, invalid JSON and a missing id, `acproof lint` fails a
+snapshot outside the test roots, since approve would not lock it, and one with no ids. The extension reads the
+snapshot's `elements` only, through acproof's sdk (its Markdown parser). acproof-design's tokens.json gives a color
+per mode (`{ "light": …, "dark": … }`), which `--tokens` refuses (exit 2), so its tokens cannot name a snapshot's
+colors yet.
+
 
 - Layer naming: a marker `#<id>` in the layer name (see "The snapshot").
 - `box`: relative to the page by default; `options.frame` names a container (see "The checks").

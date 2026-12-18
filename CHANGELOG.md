@@ -5,6 +5,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `expectLayout` and `checkLayout` called without options threw a `TypeError`; the options may be left out, as their
+  defaults say.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added
