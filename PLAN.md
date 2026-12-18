@@ -1,11 +1,12 @@
 # ui-verify: plan
 
-`@ahmetatar/ui-verify` checks that a running UI matches its design: the elements a test names are where the design puts
+`@acproof/ui-verify` checks that a running UI matches its design: the elements a test names are where the design puts
 them, with the sizes, colors, type and radii the design gives, and without layout defects (overflow, clipping,
 unwanted overlap). It is its own product: a library the UI's tests call and a CLI, usable by any agent, CI or person.
 acproof uses it through the `ui` extension (`acproof-ui`); ui-verify knows nothing of acproof.
 
-Repository: `ahmetatar/ui-verify`, folder `~/Desktop/Repos/ui-verify`. npm: `@ahmetatar/ui-verify`.
+Repository: `ahmetatar/ui-verify`, folder `~/Desktop/Repos/ui-verify`. npm: `@acproof/ui-verify`, in the npm org that
+holds acproof's packages; the package does not depend on acproof.
 
 ## Principles
 
@@ -148,7 +149,7 @@ with expected, actual and the difference.
 
 ## acproof-ui changes (phase 5)
 
-- **Stack contract `web-e2e.md`**: `@ahmetatar/ui-verify` a devDependency at an exact version; snapshots in
+- **Stack contract `web-e2e.md`**: `@acproof/ui-verify` a devDependency at an exact version; snapshots in
   `e2e/acceptance/<feature>/design/<frame>.json`. They are inside the test root, so `acproof approve` locks them with
   the tests (lock.json holds one git object per test root); no new lock is needed. `FIGMA_TOKEN` only on the machine
   that makes a snapshot; CI never has it.
@@ -166,7 +167,7 @@ with expected, actual and the difference.
 
 Each phase ends with its tests green and a release.
 
-0. **Repository.** `package.json` (`@ahmetatar/ui-verify`, ESM, `bin: ui-verify`, `engines.node >= 20`,
+0. **Repository.** `package.json` (`@acproof/ui-verify`, ESM, `bin: ui-verify`, `engines.node >= 20`,
    `peerDependencies: @playwright/test`), README, CHANGELOG, LICENSE (MIT), CI running `npm test` and the type check,
    `bump.yml` + release workflow with npm trusted publishing (as the acproof repos do).
 1. **Snapshot.** The format with its validator (`ui-verify check`), the REST client, `figma snapshot`. Tests run on

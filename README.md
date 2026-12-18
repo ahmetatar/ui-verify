@@ -19,7 +19,7 @@ sizes, colors, type and radii the design gives, and without layout defects (over
 ## Install
 
 ```sh
-npm install --save-dev --save-exact @ahmetatar/ui-verify
+npm install --save-dev --save-exact @acproof/ui-verify
 ```
 
 Node 20 or later. `@playwright/test` is a peer dependency, needed for the checks in tests and for `compare`.

@@ -42,6 +42,6 @@ test('an unknown option names it and exits 2', () => {
 });
 
 test('the package entry point loads', async () => {
-  const mod = await import('@ahmetatar/ui-verify');
+  const mod = await import('@acproof/ui-verify');
   assert.equal(typeof mod, 'object');
 });
