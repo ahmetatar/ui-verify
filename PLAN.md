@@ -261,6 +261,18 @@ colors yet.
 - Fonts: the first computed family, and no fallback (phase 3).
 - `expectNoLayoutDefects`: named elements only, plus the page's horizontal scroll.
 
+## Open (2026-12-18)
+
+1. **Releases.** acproof-ui 2.1.0 (phase 5, pushed as cf4c709; phase 5 ends with it) and ui-verify 0.5.1
+   (`expectLayout` without options, pushed as ef3aa16). Each: `gh workflow run bump.yml` in its repository.
+2. **`--tokens` against real Figma.** Never run end to end: Figma answered 429 with Retry-After 390521 s on
+   2026-12-18 (the Starter test file), so not before about 2026-12-23.
+3. **acproof-design's tokens.** Its tokens.json gives a color per mode (`{ "light": …, "dark": … }`), which `--tokens`
+   refuses (exit 2). Not decided: a mode option in ui-verify (`--mode light`), or acproof-design also writing plain
+   W3C tokens.
+4. **Phase 6.** `figma image` and a pixel-diff PNG, iOS, Android, a vision model as evaluator advice: each its own
+   decision, none started.
+
 ## Not in scope
 
 Pixel similarity as a verdict; rules that need no reference (alignment, hierarchy) as failures; writing to Figma;
