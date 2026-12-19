@@ -7,8 +7,9 @@
  *   fontAvailable: boolean | null, faceWeights: string[] | null }} RawText fontAvailable: whether the browser has the
  *   first family, null when the element shows no characters to try it on. faceWeights: the weights of the page's web
  *   font faces for that family that did not fail to load, null when the page declares none (a font of the system)
- * @typedef {{ status: 'ok', box: Rect, backgroundColor: string, radii: string[], padding: string[], rowGap: string,
- *   columnGap: string, texts: RawText[] }} RawElement
+ * @typedef {{ status: 'ok', box: Rect, backgroundColor: string, backgroundImage: string, radii: string[],
+ *   padding: string[], rowGap: string, columnGap: string, children: Rect[], texts: RawText[] }} RawElement children: the
+ *   boxes of its rendered element children in the flow (not absolutely or fixed positioned), in document order
  * @typedef {{ status: 'missing' } | { status: 'hidden' } | { status: 'many', count: number }} Absent
  * @typedef {{ viewportWidth: number, frame: Absent | { status: 'ok' } | null,
  *   elements: Record<string, RawElement | Absent> }} RawMeasurement
@@ -23,7 +24,8 @@
 export async function measureInPage({ ids, frame }) {
   await document.fonts.ready;
   /** @param {Element} el */
-  const rendered = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  // Shown: it has a box, and neither it nor an ancestor is hidden by display, visibility or opacity 0.
+  const rendered = (el) => el.getClientRects().length > 0 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   /** @param {string} id @returns {{ el: Element } | import('./browser.js').Absent} */
   const find = (id) => {
     const all = [...document.querySelectorAll(`[data-testid="${CSS.escape(id)}"]`)];
@@ -118,10 +120,17 @@ export async function measureInPage({ ids, frame }) {
       status: 'ok',
       box: { x: r.x - origin.x, y: r.y - origin.y, width: r.width, height: r.height },
       backgroundColor: cs.backgroundColor,
+      backgroundImage: cs.backgroundImage,
       radii: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius],
       padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft],
       rowGap: cs.rowGap,
       columnGap: cs.columnGap,
+      children: [...el.children]
+        .filter((c) => rendered(c) && !['absolute', 'fixed'].includes(getComputedStyle(c).position))
+        .map((c) => {
+          const b = c.getBoundingClientRect();
+          return { x: b.x, y: b.y, width: b.width, height: b.height };
+        }),
       texts: textHolders(el).map(textOf),
     };
   }
@@ -148,7 +157,8 @@ export async function defectsInPage({ root, minTarget, allow }) {
   // Chromium lays out in 1/64 px units; smaller differences are rounding, not layout.
   const EPS = 1 / 64;
   /** @param {Element} el */
-  const rendered = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  // Shown: it has a box, and neither it nor an ancestor is hidden by display, visibility or opacity 0.
+  const rendered = (el) => el.getClientRects().length > 0 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   /** @param {Element} el */
   const describe = (el) => {
     const id = el.getAttribute('data-testid');

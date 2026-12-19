@@ -12,11 +12,14 @@ tolerance of 3px.
 | mutation | the email field's side padding 16→32 | layout | layout | yes |
 | mutation | the card's gap 24→16 | layout | box, layout | yes |
 | mutation | the sign-in button removed | element | box, element | yes |
+| mutation | the sign-in button transparent (opacity: 0) | element | element | yes |
+| mutation | the card's children in a row | layout | box, layout | yes |
 | mutation | the title's font 24→20px | text | text | yes |
 | mutation | the title's color #111827→#1F2937 | text | text | yes |
 | mutation | the web font not loaded (its @font-face rules gone) | text | text | yes |
 | mutation | the web font's 600 face left out | text | text | yes |
 | mutation | the button's color one step off, #1F6FEB→#1F6FEC | fill | fill | yes |
+| mutation | the button's color covered by a red gradient | fill | fill | yes |
 | mutation | the button's radius 8→6 | radius | radius | yes |
 | mutation | the card 4px right | box | box | yes |
 | mutation | the desktop breakpoint missing (1024→1600px) | box | box, layout, radius | yes |

@@ -43,9 +43,10 @@ test('login matches the design', async ({ page }) => {
 ```
 
 `expectLayout` compares each named element's box, fill, radius, text style (family, size, weight, line height,
-color) and auto layout (padding, gap). A text the page shows in a fallback font fails too: a family the browser does
-not have, or a web font loaded without the weight the design uses. A missing, doubled or hidden element, and anything it cannot read, is
-**inconclusive** and fails the test too. `expectNoLayoutDefects` looks at the named elements for sideways scroll,
+color) and auto layout (padding, gap, direction). A text the page shows in a fallback font fails too: a family the browser does
+not have, or a web font loaded without the weight the design uses. A missing, doubled or hidden element (`display: none`,
+`visibility: hidden`, `opacity: 0`), a color under a background image, and anything it cannot read, is
+**inconclusive** and fails the test too, as is a run that compared nothing. `expectNoLayoutDefects` looks at the named elements for sideways scroll,
 content past a clipping parent, cut text, overlaps and controls under 24×24 px.
 
 ## Commands

@@ -116,10 +116,10 @@ width. For each element in the snapshot (or `options.only`), finds `[data-testid
 | Check | Measured | Against |
 |---|---|---|
 | `box` | `getBoundingClientRect()` relative to the frame's element (`options.frame`: a test id; default: the page) | `box` ± `tolerance` |
-| `fill`, `text.color` | computed `background-color`, `color` (an empty field: its `::placeholder` color) | value, exact |
+| `fill`, `text.color` | computed `background-color` (inconclusive under a `background-image`), `color` (an empty field: its `::placeholder` color) | value, exact |
 | `radius` | computed `border-*-radius` | exact |
 | `text` | computed `font-family` (first family in the list), `font-size`, `font-weight`, `line-height` | exact |
-| `layout` | computed `padding`; `column-gap` for a row, `row-gap` for a column (the other one for `crossGap`) | exact |
+| `layout` | computed `padding`; `column-gap` for a row, `row-gap` for a column (the other one for `crossGap`); the direction, from where the laid-out children sit | exact |
 
 - `box` is relative to the page by default. A page whose layout is centered at a max width sits at an offset from the
   frame at any other width; such a test passes `options.frame` (the test id of the container that matches the frame).
@@ -135,8 +135,15 @@ width. For each element in the snapshot (or `options.only`), finds `[data-testid
   rendered element inside that holds text (a button's label `span`), the same rule as the snapshot's. With none or
   several, `text` is inconclusive.
 - A page at another width than the frame makes every `box` inconclusive; the other checks still run.
-- An element is found by `[data-testid=<id>]` among rendered elements (not `display: none`, not
-  `visibility: hidden`); none, or more than one, is inconclusive.
+- An element is found by `[data-testid=<id>]` among rendered elements (not `display: none`, `visibility: hidden` or
+  `opacity: 0`, on itself or an ancestor); none, or more than one, is inconclusive.
+- `fill` reads `background-color`; a `background-image` drawn over it hides the color shown, so `fill` is inconclusive.
+- `layout.direction` is checked when the snapshot has a `gap` or `crossGap` (two or more laid-out children). It is read
+  from the boxes of the element's rendered children in the flow, whatever CSS lays them out (flex, grid, block):
+  neighbours side by side run in a row, stacked ones in a column. The other direction fails; fewer than two children,
+  or both directions in a layout that does not wrap, is inconclusive.
+- A pass needs something compared: an empty `options.only` or `options.checks` is the test's mistake (a TypeError), and
+  options that leave no value the snapshot holds are inconclusive.
 - `options.checks` narrows every element, `options.skip: { id: ['fill'] }` one element: what the snapshot marks
   unsupported is inconclusive until the test leaves it out in its own code.
 - `checkLayout` returns the findings without throwing (for `compare` and evaluators); `expectLayout` throws.

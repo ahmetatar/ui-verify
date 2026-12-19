@@ -26,6 +26,7 @@ const round = (n) => Math.round(n * 100) / 100;
  */
 export async function checkLayoutDefects(page, options = {}) {
   const { root, checks = [...DEFECTS], allowOverlap = [], minTarget = MIN_TARGET } = options;
+  if (checks.length === 0) throw new OptionError('options.checks is empty: name at least one check, or leave it out to run them all');
   const unknown = checks.filter((c) => !DEFECTS.includes(c));
   if (unknown.length > 0) throw new OptionError(`unknown defect checks: ${unknown.join(', ')}; known: ${DEFECTS.join(', ')}`);
   if (typeof minTarget !== 'number' || !(minTarget >= 0)) throw new OptionError('options.minTarget must be a number of px, 0 or more');

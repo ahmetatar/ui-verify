@@ -27,6 +27,8 @@ export const CASES = [
   { kind: 'mutation', name: 'the email field\'s side padding 16→32', css: 'input { padding: 12px 32px; }', catches: 'layout' },
   { kind: 'mutation', name: 'the card\'s gap 24→16', css: '.card { gap: 16px; }', catches: 'layout' },
   { kind: 'mutation', name: 'the sign-in button removed', script: "document.querySelector('button').remove()", catches: 'element' },
+  { kind: 'mutation', name: 'the sign-in button transparent (opacity: 0)', css: 'button { opacity: 0; }', catches: 'element' },
+  { kind: 'mutation', name: 'the card\'s children in a row', css: '.card { flex-direction: row; }', catches: 'layout' },
   { kind: 'mutation', name: 'the title\'s font 24→20px', css: 'h1 { font-size: 20px; }', catches: 'text' },
   { kind: 'mutation', name: 'the title\'s color #111827→#1F2937', css: 'h1 { color: #1F2937; }', catches: 'text' },
   {
@@ -38,6 +40,7 @@ export const CASES = [
     html: (html) => html.replace(/^ {2}@font-face .*font-weight: 600.*\n/m, ''),
   },
   { kind: 'mutation', name: 'the button\'s color one step off, #1F6FEB→#1F6FEC', css: 'button { background: #1F6FEC; }', catches: 'fill' },
+  { kind: 'mutation', name: 'the button\'s color covered by a red gradient', css: 'button { background-image: linear-gradient(red, red); }', catches: 'fill' },
   { kind: 'mutation', name: 'the button\'s radius 8→6', css: 'button { border-radius: 6px; }', catches: 'radius' },
   { kind: 'mutation', name: 'the card 4px right', css: '.card { position: relative; left: 4px; }', catches: 'box' },
   {

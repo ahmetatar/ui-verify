@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { checkLayout, DEFAULT_TOLERANCE, expectLayout } from '../src/index.js';
-import { covers } from '../src/layout.js';
+import { covers, runs } from '../src/layout.js';
 import { LOGIN_HTML, useBrowser } from './browser.js';
 import { fixture } from './helpers.js';
 
@@ -33,9 +33,9 @@ test('the page built from the design matches the recorded snapshot, but for what
     'inconclusive hero-image fill: the snapshot cannot compare it (IMAGE fill)',
     'inconclusive legal-text text: the snapshot cannot compare it (mixed text styles)',
   ]);
-  // Per element, the comparisons the snapshot holds (box sides, fill, radius, 5 text values, padding and gaps):
-  // card 4+1+1+2, title 3+5, email 4+1+1+5+1, button 4+1+1+5+1, footer 4+1+2, hero 4+1, badge 4+1+1+5, legal 4.
-  assert.equal(result.checked, 8 + 8 + 12 + 12 + 7 + 5 + 11 + 4);
+  // Per element, the comparisons the snapshot holds (box sides, fill, radius, 5 text values, padding, gaps, direction):
+  // card 4+1+1+3, title 3+5, email 4+1+1+5+1, button 4+1+1+5+1, footer 4+1+3, hero 4+1, badge 4+1+1+5, legal 4.
+  assert.equal(result.checked, 9 + 8 + 12 + 12 + 8 + 5 + 11 + 4);
   await assert.rejects(expectLayout(page, SNAPSHOT, { tolerance: 0 }), /expectLayout: 0 failed, 2 inconclusive, in 8 elements of "Login \/ Desktop"\n {2}INCONCLUSIVE {2}hero-image fill/);
   await expectLayout(page, SNAPSHOT_PATH, { tolerance: 0, skip: SKIP });
   await page.close();
@@ -91,6 +91,10 @@ test('fill and text.color: a token the snapshot names is in the message', async 
   } finally {
     await page.close();
   }
+});
+
+test('fill: a background image drawn over the color is inconclusive: the color shown cannot be read', async () => {
+  assert.deepEqual(await findings('button { background-image: linear-gradient(red, red); }'), ['inconclusive login-button fill: a background image is drawn over the color (linear-gradient(rgb(255, 0, 0), rgb(255, 0, 0)))']);
 });
 
 test('fill: a color it cannot read is inconclusive', async () => {
@@ -200,10 +204,37 @@ test('layout: gap, cross gap and padding', async () => {
   assert.deepEqual(await findings('button { padding: 12px 32px; }', { checks: ['layout'] }), ['fail login-button layout.padding: [12,32,12,32], expected [12,24,12,24]']);
 });
 
+test('layout.direction: read from where the children sit, whatever CSS lays them out', async () => {
+  const only = { checks: /** @type {const} */ (['layout']) };
+  assert.deepEqual(await findings('.card { flex-direction: row; }', { ...only, only: ['login-card'] }), ['fail login-card layout.direction: the children run in a row, expected a column (VERTICAL)']);
+  assert.deepEqual(await findings('nav { flex-direction: column; height: auto; }', { ...only, only: ['footer-links'] }), ['fail footer-links layout.direction: the children run in a column, expected a row (HORIZONTAL)']);
+  // A grid that stacks its children with the same gap draws the same column; one that flows them sideways does not.
+  assert.deepEqual(await findings('.card { display: grid; }', only), []);
+  assert.deepEqual(await findings('.card { display: grid; grid-auto-flow: column; }', { ...only, only: ['login-card'] }), ['fail login-card layout.direction: the children run in a row, expected a column (VERTICAL)']);
+  // Some neighbours side by side and some stacked is no one direction, unless the design's layout wraps.
+  assert.deepEqual(await findings('.card { display: grid; grid-template-columns: 1fr 1fr; } button, nav, .legal { grid-column: 1 / -1; }', { ...only, only: ['login-card'] }), ['inconclusive login-card layout.direction: the children run both in a row and in a column; the design\'s layout does not wrap']);
+  // Out of the flow, a child does not count; with fewer than two left the direction cannot be read.
+  assert.deepEqual(await findings('nav a + a { position: absolute; }', { ...only, only: ['footer-links'] }), ['inconclusive footer-links layout.direction: fewer than two laid-out children to read it from']);
+  // An element with one laid-out child in the design has no gap, so no direction to check (the button and its label).
+  assert.deepEqual(await findings('', { ...only, only: ['login-button'] }, { script: "document.querySelector('button').innerHTML = '<i>→</i><span>Sign in</span>'; document.querySelector('button').style.flexDirection = 'column'" }), []);
+});
+
+test('runs: neighbours side by side, stacked, or neither', () => {
+  const box = (/** @type {number} */ x, /** @type {number} */ y) => ({ x, y, width: 10, height: 10 });
+  assert.deepEqual(runs([box(0, 0), box(10, 0), box(25, 2)]), { row: 2, column: 0 });
+  assert.deepEqual(runs([box(0, 0), box(0, 10), box(3, 30)]), { row: 0, column: 2 });
+  // a wrap to the next line is diagonal; an overlap is neither
+  assert.deepEqual(runs([box(0, 0), box(10, 0), box(0, 14), box(5, 16)]), { row: 1, column: 0 });
+  assert.deepEqual(runs([box(0, 0)]), { row: 0, column: 0 });
+});
+
 test('an element missing, not rendered or doubled is inconclusive, never a pass', async () => {
   assert.deepEqual(await findings('', { only: ['login-button'] }, { script: "document.querySelector('button').remove()" }), ['inconclusive login-button: the element with data-testid="login-button" is not on the page']);
   assert.deepEqual(await findings('button { display: none; }', { only: ['login-button'] }), ['inconclusive login-button: the element with data-testid="login-button" is on the page but not rendered']);
   assert.deepEqual(await findings('button { visibility: hidden; }', { only: ['login-button'] }), ['inconclusive login-button: the element with data-testid="login-button" is on the page but not rendered']);
+  assert.deepEqual(await findings('button { opacity: 0; }', { only: ['login-button'] }), ['inconclusive login-button: the element with data-testid="login-button" is on the page but not rendered']);
+  assert.deepEqual(await findings('.card { opacity: 0; }', { only: ['login-button'] }), ['inconclusive login-button: the element with data-testid="login-button" is on the page but not rendered']);
+  assert.deepEqual(await findings('button { opacity: 0.5; }', { only: ['login-button'], checks: ['box'] }), []);
   const twice = await findings('', { only: ['login-button'] }, { script: "document.querySelector('form').append(document.querySelector('button').cloneNode(true))" });
   assert.deepEqual(twice, ['inconclusive login-button: the element with data-testid="login-button" is on the page 2 times']);
   // (the page's `button { display: flex }` would beat the hidden attribute, so the twin is hidden by style)
@@ -235,6 +266,11 @@ test('options.checks narrows every element; options.skip one element', async () 
   assert.deepEqual(await findings('button { margin-left: 12px; background: #000000; }', { skip: { ...SKIP, 'login-button': ['box'] } }), ['fail login-button fill: #000000, expected #1F6FEB']);
 });
 
+test('nothing compared is inconclusive, never a pass', async () => {
+  assert.deepEqual(await findings('', { only: ['hero-image'], checks: ['text'] }), ['inconclusive nothing was compared for hero-image: the snapshot holds no value for the checks the options leave']);
+  assert.deepEqual(await findings('', { only: ['hero-image'], skip: { 'hero-image': ['box', 'fill', 'radius'] } }), ['inconclusive nothing was compared for hero-image: the snapshot holds no value for the checks the options leave']);
+});
+
 test('bad options and bad snapshots are the test\'s mistake: a TypeError before anything is measured', async () => {
   const page = await browser.page();
   await assert.rejects(checkLayout(page, SNAPSHOT, /** @type {any} */ ({ tolerance: '2' })), { name: 'TypeError', message: /options.tolerance is the px a box may differ/ });
@@ -242,6 +278,8 @@ test('bad options and bad snapshots are the test\'s mistake: a TypeError before 
   await assert.rejects(checkLayout(page, SNAPSHOT, { tolerance: 0, only: ['nope'] }), /not in the snapshot: nope/);
   await assert.rejects(checkLayout(page, SNAPSHOT, { tolerance: 0, skip: { nope: ['box'] } }), /not in the snapshot: nope/);
   await assert.rejects(checkLayout(page, SNAPSHOT, { tolerance: 0, checks: /** @type {any} */ (['colour']) }), /unknown checks: colour/);
+  await assert.rejects(checkLayout(page, SNAPSHOT, { only: [] }), { name: 'TypeError', message: /options.only is empty/ });
+  await assert.rejects(checkLayout(page, SNAPSHOT, { checks: [] }), { name: 'TypeError', message: /options.checks is empty/ });
   await assert.rejects(checkLayout(page, { ...SNAPSHOT, version: 2 }, { tolerance: 0 }), { name: 'TypeError', message: /not a valid snapshot:\n\$\.version: must be 1/ });
   await page.close();
 });

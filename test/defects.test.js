@@ -97,6 +97,7 @@ test('options.checks picks the checks', async () => {
 test('bad options are a TypeError', async () => {
   const page = await browser.page();
   await assert.rejects(checkLayoutDefects(page, { checks: /** @type {any} */ (['overlaps']) }), { name: 'TypeError', message: /unknown defect checks: overlaps/ });
+  await assert.rejects(checkLayoutDefects(page, { checks: [] }), { name: 'TypeError', message: /options.checks is empty/ });
   await assert.rejects(checkLayoutDefects(page, { minTarget: -1 }), { name: 'TypeError' });
   await assert.rejects(checkLayoutDefects(page, { allowOverlap: /** @type {any} */ (['hero-image']) }), { name: 'TypeError' });
   await page.close();

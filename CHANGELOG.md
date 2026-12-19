@@ -5,7 +5,18 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `layout` checks the direction of an auto layout (row or column), read from where the element's children sit;
+  `layout.direction` fails when they run the other way.
+
 ### Fixed
+
+- An element with `opacity: 0`, on itself or an ancestor, was measured as shown; it is now not rendered
+  (inconclusive), in `expectLayout` and in `expectNoLayoutDefects`.
+- `fill` passed on `background-color` while a `background-image` covered it; it is now inconclusive.
+- A run that compared nothing passed: an empty `options.only` or `options.checks` is now an `OptionError`, and
+  options that leave no value the snapshot holds are inconclusive.
 
 - `expectLayout` and `checkLayout` called without options threw a `TypeError`; the options may be left out, as their
   defaults say.

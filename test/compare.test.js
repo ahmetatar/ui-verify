@@ -36,7 +36,7 @@ test('compare: the page as designed passes once the intended gaps are named', as
   const r = await run('--url', LOGIN_URL, '--snapshot', SNAPSHOT, '--tolerance', '0', ...INTENDED);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(r.stdout, [
-    'layout: 0 failed, 0 inconclusive, in 8 elements of "Login / Desktop" (67 values compared)',
+    'layout: 0 failed, 0 inconclusive, in 8 elements of "Login / Desktop" (69 values compared)',
     'defects: 0 failed, 0 inconclusive, in the page',
     'PASS',
     '',

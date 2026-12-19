@@ -46,6 +46,28 @@ export function covers(faceWeight, weight) {
   return weight >= low - NOISE && weight <= high + NOISE;
 }
 
+/** Chromium lays out in 1/64 px units; smaller differences are rounding, not layout. */
+const LAYOUT_EPS = 1 / 64;
+
+/**
+ * How neighbouring children sit: `row` counts the pairs side by side, `column` the pairs stacked. A pair that is
+ * neither (diagonal, as where a wrapping layout starts its next line, or overlapping) counts for neither.
+ * @param {import('./browser.js').Rect[]} children in document order
+ */
+export function runs(children) {
+  let row = 0;
+  let column = 0;
+  for (let i = 1; i < children.length; i++) {
+    const a = children[i - 1];
+    const b = children[i];
+    const acrossX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+    const acrossY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+    if (acrossX <= LAYOUT_EPS && acrossY > LAYOUT_EPS) row++;
+    else if (acrossY <= LAYOUT_EPS && acrossX > LAYOUT_EPS) column++;
+  }
+  return { row, column };
+}
+
 /** The failure for a bad option: a mistake in the test, not in the UI. */
 export class OptionError extends TypeError {}
 
@@ -58,6 +80,8 @@ function readOptions(snapshot, options) {
   if (typeof tolerance !== 'number' || !Number.isFinite(tolerance) || tolerance < 0) {
     throw new OptionError('options.tolerance is the px a box may differ from the design: a number, 0 or more');
   }
+  if (only && only.length === 0) throw new OptionError('options.only is empty: name at least one element, or leave it out to check them all');
+  if (checks.length === 0) throw new OptionError('options.checks is empty: name at least one check, or leave it out to run them all');
   const known = Object.keys(snapshot.elements);
   const unknownIds = [...(only ?? []), ...Object.keys(skip)].filter((id) => !known.includes(id));
   if (unknownIds.length > 0) throw new OptionError(`not in the snapshot: ${unknownIds.join(', ')}`);
@@ -115,6 +139,7 @@ export function compareElement(id, expected, actual, { tolerance, checks, boxRea
 
   if (checks.has('fill') && expected.fill) {
     if (isUnsupported(expected.fill)) inconclusive('fill', `the snapshot cannot compare it (${expected.fill.unsupported})`);
+    else if (actual.backgroundImage !== 'none') inconclusive('fill', `a background image is drawn over the color (${actual.backgroundImage})`);
     else sameColor('fill', actual.backgroundColor, expected.fill);
   }
 
@@ -190,6 +215,21 @@ export function compareElement(id, expected, actual, { tolerance, checks, boxRea
         if (gap === null) inconclusive(property, `cannot read ${JSON.stringify(raw)} in px`);
         else exact(property, gap, want);
       }
+      // A gap is recorded only between two or more laid-out children, so only then does the direction show. It is
+      // read from where the children sit, whatever CSS lays them out.
+      if (layout.gap !== undefined || layout.crossGap !== undefined) {
+        /** @type {['row' | 'column', 'row' | 'column']} */
+        const [want, other] = layout.mode === 'HORIZONTAL' ? ['row', 'column'] : ['column', 'row'];
+        const count = runs(actual.children);
+        if (count.row + count.column === 0) {
+          inconclusive('layout.direction', actual.children.length < 2 ? 'fewer than two laid-out children to read it from' : 'no two neighbouring children sit side by side or stacked');
+        } else if (count[want] === 0) {
+          checked++;
+          fail('layout.direction', `the children run in a ${other}, expected a ${want} (${layout.mode})`, { expected: want, actual: other });
+        } else if (count[other] > 0 && layout.crossGap === undefined) {
+          inconclusive('layout.direction', `the children run both in a row and in a column; the design's layout does not wrap`);
+        } else checked++;
+      }
     }
   }
   return { findings, checked };
@@ -228,6 +268,10 @@ export async function checkLayout(page, snapshotOrPath, options) {
     const result = compareElement(id, snapshot.elements[id], actual, { tolerance, checks: elementChecks, boxReadable });
     findings.push(...result.findings);
     checked += result.checked;
+  }
+  // A pass needs something compared: options the snapshot holds no value for would otherwise pass on nothing.
+  if (checked === 0 && findings.length === 0) {
+    findings.push({ id: null, property: 'checked', status: 'inconclusive', message: `nothing was compared for ${ids.join(', ')}: the snapshot holds no value for the checks the options leave` });
   }
   return { findings, checked, elements: ids.length, frame: snapshot.frame.name };
 }
