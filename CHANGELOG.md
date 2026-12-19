@@ -8,10 +8,13 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - `fill` is checked on every element: where the design paints no fill (a text layer, a frame without one), the page's
-  background must be transparent. A background the design does not have now fails.
+  background must be transparent, or the color the design shows behind the element. Another background now fails.
 
 ### Added
 
+- `figma snapshot` writes `backdrop` on an element with no fill: the one opaque solid color seen behind it in the
+  design, when there is one. `--tokens` names it too. A snapshot without it (written by 0.5.0 or before) still
+  works; the page's background must then be transparent. Versions before this one refuse a snapshot that has it.
 - `layout` checks the direction of an auto layout (row or column), read from where the element's children sit;
   `layout.direction` fails when they run the other way.
 
@@ -22,7 +25,6 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `fill` passed on `background-color` while a `background-image` covered it; it is now inconclusive.
 - A run that compared nothing passed: an empty `options.only` or `options.checks` is now an `OptionError`, and
   options that leave no value the snapshot holds are inconclusive.
-
 - `expectLayout` and `checkLayout` called without options threw a `TypeError`; the options may be left out, as their
   defaults say.
 

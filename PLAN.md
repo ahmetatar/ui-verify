@@ -96,7 +96,11 @@ px at 1x).
   gradient fill, several visible fills, mixed text styles, a grid layout). A check that meets it is inconclusive, so
   the test either narrows its checks or the design changes; it is never skipped silently.
 - `fill` is the one visible solid paint, its opacity folded into the hex alpha (`#RRGGBBAA`); none when the node
-  paints nothing (a text layer's paint is its `text.color`). `radius` is a number,
+  paints nothing (a text layer's paint is its `text.color`).
+- `backdrop`, on an element with no fill, is the color seen behind it: the topmost layer drawn before it (Figma draws
+  children back to front) whose visible area meets its box, when that layer covers the whole box (rounded corners
+  included) with one opaque solid paint, and neither it nor a parent is translucent, blended, rotated, stroked, a
+  mask or has an effect. Anything else gives no `backdrop`. `radius` is a number,
   or four (top-left, top-right, bottom-right, bottom-left) when the corners differ; 0 for a frame or shape without one.
 - `text` comes from a text layer, or from the one visible text inside a container (a button's label); a container
   with several texts has none, and each text is named on its own. A line height Figma sizes from the font
@@ -139,7 +143,8 @@ width. For each element in the snapshot (or `options.only`), finds `[data-testid
 - An element is found by `[data-testid=<id>]` among rendered elements (not `display: none`, `visibility: hidden` or
   `opacity: 0`, on itself or an ancestor); none, or more than one, is inconclusive.
 - `fill` reads `background-color`; a `background-image` drawn over it hides the color shown, so `fill` is inconclusive.
-  Where the snapshot has no `fill`, the design paints nothing, so the background must be transparent (alpha 0).
+  Where the snapshot has no `fill`, the design paints nothing, so the background must be transparent (alpha 0), or the
+  snapshot's `backdrop`: painting the color the design shows behind the element draws the same.
 - `layout.direction` is checked when the snapshot has a `gap` or `crossGap` (two or more laid-out children). It is read
   from the boxes of the element's rendered children in the flow, whatever CSS lays them out (flex, grid, block):
   neighbours side by side run in a row, stacked ones in a column. The other direction fails; fewer than two children,

@@ -141,7 +141,7 @@ test('figma snapshot --tokens: names the colors one token names, and lists the o
   const written = JSON.parse(readFileSync(out, 'utf8'));
   assert.deepEqual(written.elements['login-button'].fill, { value: '#1F6FEB', variableId: 'VariableID:1:11', token: 'color.accent.default' });
   assert.deepEqual(written.elements['email-field'].text.color, { value: '#6B7280' });
-  assert.match(r.out, /token names: 7\n {2}login-card fill #FFFFFF: color.white \(value\)\n/);
+  assert.match(r.out, /token names: 10\n {2}login-card fill #FFFFFF: color.white \(value\)\n/);
   assert.match(r.out, /login-button fill #1F6FEB: color.accent.default \(variable id\)/);
   assert.equal(r.err, 'ui-verify: colors to look at:\n  email-field text.color #6B7280: 2 tokens hold it (color.gray.500, color.text.muted); no name\n');
   // Without --tokens nothing is named.

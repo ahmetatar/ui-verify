@@ -125,7 +125,7 @@ export function nameColors(snapshot, tokens) {
   const report = { named: [], notes: [] };
   for (const [id, element] of Object.entries(snapshot.elements)) {
     /** @type {[string, Color | { unsupported: string } | undefined][]} */
-    const colors = [['fill', element.fill]];
+    const colors = [['fill', element.fill], ['backdrop', element.backdrop]];
     if (element.text && !('unsupported' in element.text)) colors.push(['text.color', element.text.color]);
     for (const [property, color] of colors) {
       if (!color || 'unsupported' in color) continue;

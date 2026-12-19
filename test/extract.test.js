@@ -32,6 +32,52 @@ test('the built snapshot is valid', () => {
   assert.deepEqual(validateSnapshot(build()), []);
 });
 
+test('backdrop: the one opaque solid color behind an element with no fill, or none', () => {
+  /** @param {(doc: any) => void} [edit] @param {string} [id] */
+  const behind = (edit, id = 'login-title') => /** @type {any} */ (build(edit).elements[id]).backdrop;
+  const card = (/** @type {any} */ doc) => find(doc, '12:2');
+  const solid = (/** @type {number} */ r, /** @type {number} */ a = 1) => ({ type: 'SOLID', color: { r, g: 0, b: 0, a } });
+  // The card's white is behind the title, the footer and the legal text; an element with a fill has none.
+  assert.deepEqual(behind(), { value: '#FFFFFF' });
+  assert.deepEqual(behind(undefined, 'footer-links'), { value: '#FFFFFF' });
+  assert.equal(behind(undefined, 'login-card'), undefined);
+  // The card's paint, as the color would show: one opaque solid, its variable id kept.
+  assert.deepEqual(behind((d) => { card(d).fills = [{ ...solid(1), boundVariables: { color: { id: 'VariableID:2:2' } } }]; }), { value: '#FF0000', variableId: 'VariableID:2:2' });
+  assert.equal(behind((d) => { card(d).fills = [solid(1, 0.5)]; }), undefined);
+  assert.equal(behind((d) => { card(d).fills = [{ type: 'GRADIENT_LINEAR' }]; }), undefined);
+  assert.equal(behind((d) => { card(d).fills = [solid(1), solid(0)]; }), undefined);
+  // The layer drawn: translucent (itself or a parent), blended, rotated, stroked, with an effect, or a mask.
+  assert.equal(behind((d) => { card(d).opacity = 0.9; }), undefined);
+  assert.equal(behind((d) => { d.opacity = 0.9; }), undefined);
+  assert.equal(behind((d) => { card(d).blendMode = 'MULTIPLY'; }), undefined);
+  assert.equal(behind((d) => { card(d).rotation = 0.1; }), undefined);
+  assert.equal(behind((d) => { card(d).strokes = [solid(0)]; }), undefined);
+  assert.deepEqual(behind((d) => { card(d).strokes = [solid(0)]; card(d).strokeWeight = 0; }), { value: '#FFFFFF' });
+  assert.equal(behind((d) => { card(d).effects = [{ type: 'DROP_SHADOW' }]; }), undefined);
+  assert.deepEqual(behind((d) => { card(d).effects = [{ type: 'DROP_SHADOW', visible: false }]; }), { value: '#FFFFFF' });
+  assert.equal(behind((d) => { card(d).isMask = true; }), undefined);
+  // Rounded corners: the title sits 32px in from the card's corner, so a radius over 32 cuts its box.
+  assert.deepEqual(behind((d) => { card(d).cornerRadius = 32; }), { value: '#FFFFFF' });
+  assert.equal(behind((d) => { card(d).cornerRadius = 40; }), undefined);
+  // With nothing painted by the card, the frame's own fill is behind.
+  assert.deepEqual(behind((d) => { card(d).fills = []; d.fills = [solid(0)]; }), { value: '#000000' });
+  // A layer drawn between: covering the whole box, its color; part of it, or glyphs, none.
+  const layer = (/** @type {any} */ box, type = 'RECTANGLE') => (/** @type {any} */ d) => {
+    card(d).children.unshift({ id: '9:9', name: 'Panel', type, absoluteBoundingBox: box, fills: [solid(0)] });
+  };
+  assert.deepEqual(behind(layer({ x: -1460, y: 320, width: 360, height: 60 })), { value: '#000000' });
+  assert.equal(behind(layer({ x: -1460, y: 320, width: 100, height: 60 })), undefined);
+  assert.equal(behind(layer({ x: -1460, y: 320, width: 360, height: 60 }, 'TEXT')), undefined);
+  assert.equal(behind(layer({ x: -1460, y: 320, width: 360, height: 60 }, 'ELLIPSE')), undefined);
+  // A layer drawn after the element is in front of it, not behind.
+  assert.deepEqual(behind((d) => { card(d).children.push({ id: '9:9', name: 'Over', type: 'RECTANGLE', absoluteBoundingBox: { x: -1460, y: 320, width: 360, height: 60 }, fills: [solid(0)] }); }), { value: '#FFFFFF' });
+  // A layer cut off by a parent that clips does not reach the element.
+  assert.deepEqual(behind((d) => {
+    card(d).children.unshift({ id: '9:8', name: 'Clip', type: 'FRAME', clipsContent: true, absoluteBoundingBox: { x: -1460, y: 650, width: 10, height: 10 }, fills: [],
+      children: [{ id: '9:9', name: 'Panel', type: 'RECTANGLE', absoluteBoundingBox: { x: -1460, y: 320, width: 360, height: 300 }, fills: [solid(0)] }] });
+  }), { value: '#FFFFFF' });
+});
+
 test('elements come in the order of --ids', () => {
   assert.deepEqual(Object.keys(build(undefined, ['legal-text', 'login-card'])), ['version', 'source', 'frame', 'elements']);
   assert.deepEqual(Object.keys(build(undefined, ['legal-text', 'login-card']).elements), ['legal-text', 'login-card']);

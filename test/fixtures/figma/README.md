@@ -34,7 +34,7 @@ What it holds, and what each part tests:
 | `Login / Desktop` at (-2000, 100) | boxes are relative to the frame, not the canvas |
 | `Hero #hero-image` | an IMAGE fill is unsupported; per-corner radii |
 | `Badge #promo-badge` | a hidden paint is ignored; paint opacity becomes the hex alpha; a container's one text |
-| `Card #login-card` | vertical auto layout; several texts inside give no `text` |
+| `Card #login-card` | vertical auto layout; several texts inside give no `text`; its white is the `backdrop` of the title, footer and legal text |
 | `Title #login-title` | text style; float noise in x; `HEIGHT` auto-resize is not a fixed height |
 | `Email #email-field` | equal `rectangleCornerRadii` collapse to one number; `INTRINSIC_%` line height is `normal` |
 | `Old #login-button` (hidden) | hidden layers do not count, so `#login-button` is not doubled |

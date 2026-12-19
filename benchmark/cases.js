@@ -68,6 +68,7 @@ export const CASES = [
     script: "document.body.prepend(document.querySelector('.badge'))", css: '.badge { position: absolute; }',
     defects: { allowOverlap: [['hero-image', 'promo-badge']] },
   },
+  { kind: 'benign', name: 'the title and links given the card\'s white, which the design shows behind them', css: 'h1, nav { background: #FFFFFF; }' },
   { kind: 'benign', name: 'the card 1px right', css: '.card { position: relative; left: 1px; }' },
   { kind: 'benign', name: 'the card 1.5px down', css: '.card { position: relative; top: 1.5px; }' },
   { kind: 'benign', name: 'the card 3px right', css: '.card { position: relative; left: 3px; }' },

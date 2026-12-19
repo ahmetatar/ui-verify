@@ -99,10 +99,22 @@ test('fill: a background image drawn over the color is inconclusive: the color s
   assert.deepEqual(await findings('h1 { background-image: linear-gradient(red, red); }'), ['inconclusive login-title fill: a background image is drawn (linear-gradient(rgb(255, 0, 0), rgb(255, 0, 0))); the design paints no fill']);
 });
 
-test('fill: where the design paints no fill, the page\'s background must be transparent', async () => {
-  assert.deepEqual(await findings('h1 { background: #FFFFFF; }'), ['fail login-title fill: #FFFFFF, expected none (the design paints no fill)']);
-  assert.deepEqual(await findings('nav { background: rgba(255, 0, 0, 0.1); }'), ['fail footer-links fill: #FF00001A, expected none (the design paints no fill)']);
+test('fill: where the design paints no fill, the page\'s background is transparent or the color behind it in the design', async () => {
+  // The snapshot's backdrop: the card's white is behind the title in the design, so a white title draws the same.
+  assert.deepEqual(await findings('h1 { background: #FFFFFF; }'), []);
   assert.deepEqual(await findings('h1 { background: rgba(255, 0, 0, 0); }'), []);
+  assert.deepEqual(await findings('h1 { background: #F3F4F6; }'), ['fail login-title fill: #F3F4F6, expected none, or #FFFFFF as behind it in the design (the design paints no fill)']);
+  assert.deepEqual(await findings('nav { background: rgba(255, 255, 255, 0.5); }'), ['fail footer-links fill: #FFFFFF80, expected none, or #FFFFFF as behind it in the design (the design paints no fill)']);
+  // Without a backdrop (an older snapshot, or a design with no one color behind) only transparent passes.
+  const bare = structuredClone(SNAPSHOT);
+  delete (/** @type {any} */ (bare.elements['login-title'])).backdrop;
+  const page = await browser.page('h1 { background: #FFFFFF; }');
+  try {
+    const { findings: got } = await checkLayout(page, bare, { only: ['login-title'], checks: ['fill'] });
+    assert.deepEqual(got.map((f) => f.message), ['login-title fill: #FFFFFF, expected none (the design paints no fill)']);
+  } finally {
+    await page.close();
+  }
   assert.deepEqual(await findings('h1 { background: oklch(0.6 0.2 260); }'), ['inconclusive login-title fill: cannot read the color "oklch(0.6 0.2 260)"']);
 });
 

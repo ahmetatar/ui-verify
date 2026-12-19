@@ -13,7 +13,8 @@
     "login-title": {
       "nodeId": "1:5",
       "box": { "x": 552, "y": 232, "width": 336, "height": 32, "heightFixed": false },
-      "text": { "fontFamily": "Inter", "fontSize": 24, "fontWeight": 700, "lineHeight": 32, "color": { "value": "#111827" } }
+      "text": { "fontFamily": "Inter", "fontSize": 24, "fontWeight": 700, "lineHeight": 32, "color": { "value": "#111827" } },
+      "backdrop": { "value": "#FFFFFF" }
     },
     "email-field": {
       "nodeId": "1:7",
@@ -35,7 +36,8 @@
       "nodeId": "1:16",
       "box": { "x": 552, "y": 429, "width": 336, "height": 18 },
       "radius": 0,
-      "layout": { "mode": "HORIZONTAL", "padding": [0, 0, 0, 0], "crossGap": 4 }
+      "layout": { "mode": "HORIZONTAL", "padding": [0, 0, 0, 0], "crossGap": 4 },
+      "backdrop": { "value": "#FFFFFF" }
     },
     "hero-image": {
       "nodeId": "1:3",
@@ -53,7 +55,8 @@
     "legal-text": {
       "nodeId": "1:17",
       "box": { "x": 552, "y": 471, "width": 336, "height": 40, "heightFixed": true },
-      "text": { "unsupported": "mixed text styles" }
+      "text": { "unsupported": "mixed text styles" },
+      "backdrop": { "value": "#FFFFFF" }
     }
   }
 }

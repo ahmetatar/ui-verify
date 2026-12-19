@@ -16,8 +16,10 @@ import { SNAPSHOT_VERSION } from '../snapshot/format.js';
  *   rectangleCornerRadii?: number[], layoutMode?: string, layoutWrap?: string, primaryAxisAlignItems?: string,
  *   itemSpacing?: number, counterAxisSpacing?: number, paddingTop?: number, paddingRight?: number,
  *   paddingBottom?: number, paddingLeft?: number, layoutPositioning?: string, style?: FigmaTypeStyle,
- *   characterStyleOverrides?: number[],
- *   styleOverrideTable?: Record<string, unknown> }} FigmaNode
+ *   characterStyleOverrides?: number[], styleOverrideTable?: Record<string, unknown>,
+ *   absoluteRenderBounds?: FigmaRect | null, clipsContent?: boolean, opacity?: number, blendMode?: string,
+ *   rotation?: number, isMask?: boolean, strokes?: FigmaPaint[], strokeWeight?: number,
+ *   effects?: { type: string, visible?: boolean }[] }} FigmaNode
  * @typedef {{ version: string, nodes: Record<string, { document: FigmaNode } | null> }} FigmaNodesResponse
  * @typedef {import('../snapshot/format.js').Snapshot} Snapshot
  * @typedef {import('../snapshot/format.js').Element} Element
@@ -142,6 +144,75 @@ function layoutOf(node) {
   return layout;
 }
 
+/** Node types whose fill paints their whole box (less the rounded corners). */
+const BOX_TYPES = new Set(['FRAME', 'RECTANGLE', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE']);
+
+/** @param {FigmaRect} a @param {FigmaRect} b @returns {FigmaRect | null} */
+function intersect(a, b) {
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  const width = Math.min(a.x + a.width, b.x + b.width) - x;
+  const height = Math.min(a.y + a.height, b.y + b.height) - y;
+  return width > 0 && height > 0 ? { x, y, width, height } : null;
+}
+
+/** @param {FigmaRect} outer @param {FigmaRect} inner */
+const contains = (outer, inner) => inner.x >= outer.x && inner.y >= outer.y
+  && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+
+/** @param {FigmaNode} node whether it draws a stroke or an effect (a shadow, a blur) */
+const strokesOrEffects = (node) => ((node.strokeWeight ?? 1) > 0 && (node.strokes ?? []).some(isVisible))
+  || (node.effects ?? []).some((e) => e.visible !== false);
+/** @param {FigmaNode} node whether it paints anything: a fill, a stroke, an effect, glyphs */
+const paints = (node) => node.type === 'TEXT' || (node.fills ?? []).some(isVisible) || strokesOrEffects(node);
+
+/**
+ * The color seen behind `target` in the design: the topmost layer drawn before it that meets its box, when that layer
+ * covers the whole box with one opaque solid paint. Anything else (an image, a gradient, a translucent or rotated
+ * layer, a stroke or effect, rounded corners over the box, two layers sharing the area) gives none.
+ * @param {FigmaNode} frame @param {FigmaNode} target
+ * @returns {Color | undefined}
+ */
+export function backdropOf(frame, target) {
+  const box = target.absoluteBoundingBox;
+  const frameBox = frame.absoluteBoundingBox;
+  if (!box || !frameBox) return undefined;
+  /** @type {{ node: FigmaNode, shown: FigmaRect, plain: boolean }[]} drawn before the target, back to front */
+  const before = [];
+  let reached = false;
+  /** @param {FigmaNode} node @param {FigmaRect} clip @param {boolean} plain no translucent or blended ancestor */
+  const walk = (node, clip, plain) => {
+    if (reached) return;
+    if (node === target) {
+      reached = true;
+      return;
+    }
+    const own = plain && (node.opacity ?? 1) === 1 && ['NORMAL', 'PASS_THROUGH', undefined].includes(node.blendMode);
+    const bounds = node.absoluteRenderBounds ?? node.absoluteBoundingBox;
+    const shown = bounds && intersect(clip, bounds);
+    if (shown) before.push({ node, shown, plain: own });
+    const inner = node.clipsContent && node.absoluteBoundingBox ? intersect(clip, node.absoluteBoundingBox) : clip;
+    if (!inner) return;
+    for (const child of node.children ?? []) if (child.visible !== false) walk(child, inner, own);
+  };
+  walk(frame, frameBox, true);
+  if (!reached) return undefined;
+  for (let i = before.length - 1; i >= 0; i--) {
+    const { node, shown, plain } = before[i];
+    if (!paints(node) || !intersect(shown, box)) continue;
+    const b = node.absoluteBoundingBox;
+    if (!plain || !b || !BOX_TYPES.has(node.type) || node.isMask || (node.rotation ?? 0) !== 0) return undefined;
+    if (!contains(shown, box) || strokesOrEffects(node)) return undefined;
+    const r = Math.max(node.cornerRadius ?? 0, ...(node.rectangleCornerRadii ?? []));
+    const across = { x: b.x + r, y: b.y, width: b.width - 2 * r, height: b.height };
+    const down = { x: b.x, y: b.y + r, width: b.width, height: b.height - 2 * r };
+    if (r > 0 && !contains(across, box) && !contains(down, box)) return undefined;
+    const fill = colorOf(node.fills);
+    return fill && !('unsupported' in fill) && fill.value.length === 7 ? fill : undefined;
+  }
+  return undefined;
+}
+
 /**
  * Visible descendants (not the node itself), depth first.
  * @param {FigmaNode} node
@@ -225,6 +296,15 @@ export function buildSnapshot(response, { fileKey, nodeId, ids, fetchedAt }) {
     version: SNAPSHOT_VERSION,
     source: { fileKey, nodeId, fileVersion: response.version, fetchedAt },
     frame: { name: frame.name, width: round(frameBox.width), height: round(frameBox.height) },
-    elements: Object.fromEntries(ids.map((id) => [id, elementOf(/** @type {FigmaNode[]} */ (found.get(id))[0], frameBox)])),
+    elements: Object.fromEntries(ids.map((id) => {
+      const node = /** @type {FigmaNode[]} */ (found.get(id))[0];
+      const element = elementOf(node, frameBox);
+      // Where the design paints no fill, the color behind it lets the page paint that same color instead.
+      if (!element.fill) {
+        const backdrop = backdropOf(frame, node);
+        if (backdrop) element.backdrop = backdrop;
+      }
+      return [id, element];
+    })),
   };
 }

@@ -57,6 +57,12 @@ test('colors', () => {
   assert.deepEqual(fill({ value: '#1F6FEB', variableId: '' }), [`${BTN}.fill.variableId: must be a non-empty string`]);
 });
 
+test('backdrop: a color, only on an element with no fill', () => {
+  assert.deepEqual(errorsAfter((s) => { s.elements['login-title'].backdrop = { value: '#F3F4F6', token: 'color.surface' }; }), []);
+  assert.deepEqual(errorsAfter((s) => { s.elements['login-title'].backdrop = { value: 'white' }; }), [`$.elements["login-title"].backdrop.value: must be #RRGGBB or #RRGGBBAA, upper case`]);
+  assert.deepEqual(errorsAfter((s) => { s.elements['login-button'].backdrop = { value: '#FFFFFF' }; }), [`${BTN}.backdrop: is only for an element with no fill`]);
+});
+
 test('unsupported stands in for any property but needs a reason', () => {
   assert.deepEqual(errorsAfter((s) => { s.elements['login-button'].box = { unsupported: 'no bounding box' }; }), []);
   assert.deepEqual(errorsAfter((s) => { s.elements['login-button'].fill = { unsupported: '' }; }), [`${BTN}.fill.unsupported: must be a non-empty string`]);

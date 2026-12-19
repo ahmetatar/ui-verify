@@ -75,14 +75,18 @@ test('nameColors: by variable id first, else by the one token with the value; se
   assert.equal(el('login-title').text.color.token, 'color.gray.900');
   assert.equal(el('promo-badge').fill.token, 'color.danger.translucent');
   assert.equal(el('email-field').text.color.token, undefined);
+  assert.equal(el('login-title').backdrop.token, 'color.white');
   assert.deepEqual(report.named, [
     'login-card fill #FFFFFF: color.white (value)',
+    'login-title backdrop #FFFFFF: color.white (value)',
     'login-title text.color #111827: color.gray.900 (value)',
     'email-field fill #FFFFFF: color.white (value)',
     'login-button fill #1F6FEB: color.accent.default (variable id)',
     'login-button text.color #FFFFFF: color.white (value)',
+    'footer-links backdrop #FFFFFF: color.white (value)',
     'promo-badge fill #EF444480: color.danger.translucent (value)',
     'promo-badge text.color #FFFFFF: color.white (value)',
+    'legal-text backdrop #FFFFFF: color.white (value)',
   ]);
   assert.deepEqual(report.notes, ['email-field text.color #6B7280: 2 tokens hold it (color.gray.500, color.text.muted); no name']);
 });

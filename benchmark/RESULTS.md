@@ -31,6 +31,7 @@ tolerance of 3px.
 | mutation | the button 16px high | touch-target | box, text, layout, touch-target | yes |
 | benign | other words in the title, placeholder and legal text | nothing | nothing | yes |
 | benign | the badge drawn over the hero as its sibling, overlap allowed | nothing | nothing | yes |
+| benign | the title and links given the card's white, which the design shows behind them | nothing | nothing | yes |
 | benign | the card 1px right | nothing | nothing | yes |
 | benign | the card 1.5px down | nothing | nothing | yes |
 | benign | the card 3px right | nothing | nothing | yes |

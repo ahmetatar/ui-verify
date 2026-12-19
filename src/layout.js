@@ -144,12 +144,17 @@ export function compareElement(id, expected, actual, { tolerance, checks, boxRea
       inconclusive('fill', fill ? `a background image is drawn over the color (${actual.backgroundImage})` : `a background image is drawn (${actual.backgroundImage}); the design paints no fill`);
     } else if (fill) sameColor('fill', actual.backgroundColor, fill);
     else {
-      // No fill in the snapshot: the design paints nothing there, so the page's background must be transparent.
+      // No fill in the snapshot: the design paints nothing there, so the page's background must be transparent, or
+      // the color seen behind the element in the design (the snapshot's backdrop), which draws the same.
       const value = parseColor(actual.backgroundColor);
+      const behind = expected.backdrop;
       if (value === null) inconclusive('fill', `cannot read the color ${JSON.stringify(actual.backgroundColor)}`);
       else {
         checked++;
-        if (!/^#[0-9A-F]{6}00$/.test(value)) fail('fill', `${value}, expected none (the design paints no fill)`, { expected: 'none', actual: value });
+        if (!/^#[0-9A-F]{6}00$/.test(value) && value !== behind?.value) {
+          const also = behind ? `, or ${behind.value}${behind.token ? ` (${behind.token})` : ''} as behind it in the design` : '';
+          fail('fill', `${value}, expected none${also} (the design paints no fill)`, { expected: behind ? ['none', behind.value] : 'none', actual: value });
+        }
       }
     }
   }

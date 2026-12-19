@@ -12,7 +12,8 @@
  * @typedef {{ mode: 'HORIZONTAL' | 'VERTICAL', gap?: number, crossGap?: number,
  *   padding: [number, number, number, number] }} Layout padding top, right, bottom, left
  * @typedef {{ nodeId: string, box: Box | Unsupported, fill?: Color | Unsupported, radius?: Radius | Unsupported,
- *   text?: Text | Unsupported, layout?: Layout | Unsupported }} Element
+ *   text?: Text | Unsupported, layout?: Layout | Unsupported, backdrop?: Color }} Element backdrop: with no fill, the
+ *   color seen behind the element in the design
  * @typedef {{ version: 1, source: { fileKey: string, nodeId: string, fileVersion: string, fetchedAt: string },
  *   frame: { name: string, width: number, height: number }, elements: Record<string, Element> }} Snapshot
  */
@@ -129,13 +130,17 @@ export function validateSnapshot(value) {
 
   /** @param {string} path @param {unknown} v */
   const element = (path, v) => {
-    if (!shape(path, v, ['nodeId', 'box'], ['fill', 'radius', 'text', 'layout'])) return;
+    if (!shape(path, v, ['nodeId', 'box'], ['fill', 'radius', 'text', 'layout', 'backdrop'])) return;
     text(`${path}.nodeId`, v.nodeId);
     orUnsupported(`${path}.box`, v.box, box);
     if ('fill' in v) orUnsupported(`${path}.fill`, v.fill, color);
     if ('radius' in v) orUnsupported(`${path}.radius`, v.radius, radius);
     if ('text' in v) orUnsupported(`${path}.text`, v.text, textStyle);
     if ('layout' in v) orUnsupported(`${path}.layout`, v.layout, layout);
+    if ('backdrop' in v) {
+      if ('fill' in v) fail(`${path}.backdrop`, 'is only for an element with no fill');
+      else color(`${path}.backdrop`, v.backdrop);
+    }
   };
 
   if (!shape('$', value, ['version', 'source', 'frame', 'elements'])) return errors;
