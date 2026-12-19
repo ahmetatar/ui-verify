@@ -40,6 +40,7 @@ export const CASES = [
     html: (html) => html.replace(/^ {2}@font-face .*font-weight: 600.*\n/m, ''),
   },
   { kind: 'mutation', name: 'the button\'s color one step off, #1F6FEB→#1F6FEC', css: 'button { background: #1F6FEC; }', catches: 'fill' },
+  { kind: 'mutation', name: 'the title on a yellow background, where the design paints none', css: 'h1 { background: #FEF08A; }', catches: 'fill' },
   { kind: 'mutation', name: 'the button\'s color covered by a red gradient', css: 'button { background-image: linear-gradient(red, red); }', catches: 'fill' },
   { kind: 'mutation', name: 'the button\'s radius 8→6', css: 'button { border-radius: 6px; }', catches: 'radius' },
   { kind: 'mutation', name: 'the card 4px right', css: '.card { position: relative; left: 4px; }', catches: 'box' },

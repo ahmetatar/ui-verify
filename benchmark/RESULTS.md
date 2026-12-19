@@ -19,6 +19,7 @@ tolerance of 3px.
 | mutation | the web font not loaded (its @font-face rules gone) | text | text | yes |
 | mutation | the web font's 600 face left out | text | text | yes |
 | mutation | the button's color one step off, #1F6FEB→#1F6FEC | fill | fill | yes |
+| mutation | the title on a yellow background, where the design paints none | fill | fill | yes |
 | mutation | the button's color covered by a red gradient | fill | fill | yes |
 | mutation | the button's radius 8→6 | radius | radius | yes |
 | mutation | the card 4px right | box | box | yes |

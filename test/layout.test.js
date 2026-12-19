@@ -33,9 +33,10 @@ test('the page built from the design matches the recorded snapshot, but for what
     'inconclusive hero-image fill: the snapshot cannot compare it (IMAGE fill)',
     'inconclusive legal-text text: the snapshot cannot compare it (mixed text styles)',
   ]);
-  // Per element, the comparisons the snapshot holds (box sides, fill, radius, 5 text values, padding, gaps, direction):
-  // card 4+1+1+3, title 3+5, email 4+1+1+5+1, button 4+1+1+5+1, footer 4+1+3, hero 4+1, badge 4+1+1+5, legal 4.
-  assert.equal(result.checked, 9 + 8 + 12 + 12 + 8 + 5 + 11 + 4);
+  // Per element, the comparisons the snapshot holds (box sides, fill or none, radius, 5 text values, padding, gaps,
+  // direction): card 4+1+1+3, title 3+1+5, email 4+1+1+5+1, button 4+1+1+5+1, footer 4+1+1+3, hero 4+1,
+  // badge 4+1+1+5, legal 4+1.
+  assert.equal(result.checked, 9 + 9 + 12 + 12 + 9 + 5 + 11 + 5);
   await assert.rejects(expectLayout(page, SNAPSHOT, { tolerance: 0 }), /expectLayout: 0 failed, 2 inconclusive, in 8 elements of "Login \/ Desktop"\n {2}INCONCLUSIVE {2}hero-image fill/);
   await expectLayout(page, SNAPSHOT_PATH, { tolerance: 0, skip: SKIP });
   await page.close();
@@ -95,6 +96,14 @@ test('fill and text.color: a token the snapshot names is in the message', async 
 
 test('fill: a background image drawn over the color is inconclusive: the color shown cannot be read', async () => {
   assert.deepEqual(await findings('button { background-image: linear-gradient(red, red); }'), ['inconclusive login-button fill: a background image is drawn over the color (linear-gradient(rgb(255, 0, 0), rgb(255, 0, 0)))']);
+  assert.deepEqual(await findings('h1 { background-image: linear-gradient(red, red); }'), ['inconclusive login-title fill: a background image is drawn (linear-gradient(rgb(255, 0, 0), rgb(255, 0, 0))); the design paints no fill']);
+});
+
+test('fill: where the design paints no fill, the page\'s background must be transparent', async () => {
+  assert.deepEqual(await findings('h1 { background: #FFFFFF; }'), ['fail login-title fill: #FFFFFF, expected none (the design paints no fill)']);
+  assert.deepEqual(await findings('nav { background: rgba(255, 0, 0, 0.1); }'), ['fail footer-links fill: #FF00001A, expected none (the design paints no fill)']);
+  assert.deepEqual(await findings('h1 { background: rgba(255, 0, 0, 0); }'), []);
+  assert.deepEqual(await findings('h1 { background: oklch(0.6 0.2 260); }'), ['inconclusive login-title fill: cannot read the color "oklch(0.6 0.2 260)"']);
 });
 
 test('fill: a color it cannot read is inconclusive', async () => {

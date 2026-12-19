@@ -95,7 +95,8 @@ px at 1x).
 - What a node has but CSS cannot be compared with is recorded as `{ "unsupported": "<reason>" }` (an image or
   gradient fill, several visible fills, mixed text styles, a grid layout). A check that meets it is inconclusive, so
   the test either narrows its checks or the design changes; it is never skipped silently.
-- `fill` is the one visible solid paint, its opacity folded into the hex alpha (`#RRGGBBAA`). `radius` is a number,
+- `fill` is the one visible solid paint, its opacity folded into the hex alpha (`#RRGGBBAA`); none when the node
+  paints nothing (a text layer's paint is its `text.color`). `radius` is a number,
   or four (top-left, top-right, bottom-right, bottom-left) when the corners differ; 0 for a frame or shape without one.
 - `text` comes from a text layer, or from the one visible text inside a container (a button's label); a container
   with several texts has none, and each text is named on its own. A line height Figma sizes from the font
@@ -116,7 +117,7 @@ width. For each element in the snapshot (or `options.only`), finds `[data-testid
 | Check | Measured | Against |
 |---|---|---|
 | `box` | `getBoundingClientRect()` relative to the frame's element (`options.frame`: a test id; default: the page) | `box` ± `tolerance` |
-| `fill`, `text.color` | computed `background-color` (inconclusive under a `background-image`), `color` (an empty field: its `::placeholder` color) | value, exact |
+| `fill`, `text.color` | computed `background-color` (inconclusive under a `background-image`), `color` (an empty field: its `::placeholder` color) | value, exact; no `fill`: transparent |
 | `radius` | computed `border-*-radius` | exact |
 | `text` | computed `font-family` (first family in the list), `font-size`, `font-weight`, `line-height` | exact |
 | `layout` | computed `padding`; `column-gap` for a row, `row-gap` for a column (the other one for `crossGap`); the direction, from where the laid-out children sit | exact |
@@ -138,6 +139,7 @@ width. For each element in the snapshot (or `options.only`), finds `[data-testid
 - An element is found by `[data-testid=<id>]` among rendered elements (not `display: none`, `visibility: hidden` or
   `opacity: 0`, on itself or an ancestor); none, or more than one, is inconclusive.
 - `fill` reads `background-color`; a `background-image` drawn over it hides the color shown, so `fill` is inconclusive.
+  Where the snapshot has no `fill`, the design paints nothing, so the background must be transparent (alpha 0).
 - `layout.direction` is checked when the snapshot has a `gap` or `crossGap` (two or more laid-out children). It is read
   from the boxes of the element's rendered children in the flow, whatever CSS lays them out (flex, grid, block):
   neighbours side by side run in a row, stacked ones in a column. The other direction fails; fewer than two children,

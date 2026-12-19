@@ -42,7 +42,7 @@ test('login matches the design', async ({ page }) => {
 });
 ```
 
-`expectLayout` compares each named element's box, fill, radius, text style (family, size, weight, line height,
+`expectLayout` compares each named element's box, fill (transparent where the design paints none), radius, text style (family, size, weight, line height,
 color) and auto layout (padding, gap, direction). A text the page shows in a fallback font fails too: a family the browser does
 not have, or a web font loaded without the weight the design uses. A missing, doubled or hidden element (`display: none`,
 `visibility: hidden`, `opacity: 0`), a color under a background image, and anything it cannot read, is

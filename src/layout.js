@@ -137,10 +137,21 @@ export function compareElement(id, expected, actual, { tolerance, checks, boxRea
     }
   }
 
-  if (checks.has('fill') && expected.fill) {
-    if (isUnsupported(expected.fill)) inconclusive('fill', `the snapshot cannot compare it (${expected.fill.unsupported})`);
-    else if (actual.backgroundImage !== 'none') inconclusive('fill', `a background image is drawn over the color (${actual.backgroundImage})`);
-    else sameColor('fill', actual.backgroundColor, expected.fill);
+  if (checks.has('fill')) {
+    const fill = expected.fill;
+    if (fill && isUnsupported(fill)) inconclusive('fill', `the snapshot cannot compare it (${fill.unsupported})`);
+    else if (actual.backgroundImage !== 'none') {
+      inconclusive('fill', fill ? `a background image is drawn over the color (${actual.backgroundImage})` : `a background image is drawn (${actual.backgroundImage}); the design paints no fill`);
+    } else if (fill) sameColor('fill', actual.backgroundColor, fill);
+    else {
+      // No fill in the snapshot: the design paints nothing there, so the page's background must be transparent.
+      const value = parseColor(actual.backgroundColor);
+      if (value === null) inconclusive('fill', `cannot read the color ${JSON.stringify(actual.backgroundColor)}`);
+      else {
+        checked++;
+        if (!/^#[0-9A-F]{6}00$/.test(value)) fail('fill', `${value}, expected none (the design paints no fill)`, { expected: 'none', actual: value });
+      }
+    }
   }
 
   if (checks.has('radius') && expected.radius !== undefined) {

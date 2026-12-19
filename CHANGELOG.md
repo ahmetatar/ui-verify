@@ -5,6 +5,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `fill` is checked on every element: where the design paints no fill (a text layer, a frame without one), the page's
+  background must be transparent. A background the design does not have now fails.
+
 ### Added
 
 - `layout` checks the direction of an auto layout (row or column), read from where the element's children sit;
