@@ -301,6 +301,6 @@ test('bad options and bad snapshots are the test\'s mistake: a TypeError before 
   await assert.rejects(checkLayout(page, SNAPSHOT, { tolerance: 0, checks: /** @type {any} */ (['colour']) }), /unknown checks: colour/);
   await assert.rejects(checkLayout(page, SNAPSHOT, { only: [] }), { name: 'TypeError', message: /options.only is empty/ });
   await assert.rejects(checkLayout(page, SNAPSHOT, { checks: [] }), { name: 'TypeError', message: /options.checks is empty/ });
-  await assert.rejects(checkLayout(page, { ...SNAPSHOT, version: 2 }, { tolerance: 0 }), { name: 'TypeError', message: /not a valid snapshot:\n\$\.version: must be 1/ });
+  await assert.rejects(checkLayout(page, { ...SNAPSHOT, version: 3 }, { tolerance: 0 }), { name: 'TypeError', message: /not a valid snapshot:\n\$\.version: must be 2 \(or 1, the earlier format\)/ });
   await page.close();
 });

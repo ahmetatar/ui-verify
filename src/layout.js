@@ -7,7 +7,7 @@ import { formatReport } from './report.js';
 import { validateSnapshot } from './snapshot/format.js';
 
 /**
- * @typedef {import('./snapshot/format.js').Snapshot} Snapshot
+ * @typedef {import('./snapshot/format.js').Snapshot | import('./snapshot/format.js').SnapshotV1} Snapshot either version
  * @typedef {import('./snapshot/format.js').Element} Element
  * @typedef {'box' | 'fill' | 'radius' | 'text' | 'layout'} Check
  * @typedef {{ id: string | null, property: string, status: 'fail' | 'inconclusive', message: string,

@@ -2,6 +2,8 @@
 
 /**
  * @typedef {import('./snapshot/format.js').Snapshot} Snapshot
+ * @typedef {import('./snapshot/format.js').SnapshotV1} SnapshotV1
+ * @typedef {import('./snapshot/format.js').Source} Source
  * @typedef {import('./snapshot/format.js').Element} Element
  * @typedef {import('./layout.js').Finding} Finding
  * @typedef {import('./layout.js').LayoutOptions} LayoutOptions

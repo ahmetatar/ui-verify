@@ -2,7 +2,7 @@
 // W3C format (DTCG), matched by the Figma variable id a token carries, then by a value exactly one token has.
 
 import { parseColor } from './css.js';
-import { toHex } from './figma/extract.js';
+import { toHex } from './color.js';
 
 /**
  * @typedef {import('./snapshot/format.js').Snapshot} Snapshot

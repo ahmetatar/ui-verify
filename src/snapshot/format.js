@@ -1,6 +1,8 @@
-// The snapshot format (PLAN.md "The snapshot") and its validator. A snapshot is one Figma frame: the elements a spec
-// names, each with the values the checks compare. A property the snapshot could not represent is recorded as
-// { "unsupported": "<reason>" }, so a check that meets it is inconclusive instead of silently passing.
+// The snapshot format (PLAN.md "The snapshot") and its validator. A snapshot is one frame of a design, from any design
+// tool: the elements a spec names, each with the values the checks compare. Nothing here knows a design tool; each
+// provider (src/figma/) reads its tool and writes this format, naming itself in `source.provider`. A property the
+// snapshot could not represent is recorded as { "unsupported": "<reason>" }, so a check that meets it is inconclusive
+// instead of silently passing.
 
 /**
  * @typedef {{ unsupported: string }} Unsupported
@@ -14,11 +16,18 @@
  * @typedef {{ nodeId: string, box: Box | Unsupported, fill?: Color | Unsupported, radius?: Radius | Unsupported,
  *   text?: Text | Unsupported, layout?: Layout | Unsupported, backdrop?: Color }} Element backdrop: with no fill, the
  *   color seen behind the element in the design
- * @typedef {{ version: 1, source: { fileKey: string, nodeId: string, fileVersion: string, fetchedAt: string },
- *   frame: { name: string, width: number, height: number }, elements: Record<string, Element> }} Snapshot
+ * @typedef {{ provider: string, file: string, node: string, revision?: string, fetchedAt: string }} Source where the
+ *   frame was read: the design tool (`figma`), its id for the file and the frame, the file's revision when the tool has
+ *   one, and when
+ * @typedef {{ fileKey: string, nodeId: string, fileVersion: string, fetchedAt: string }} SourceV1 a version 1 source,
+ *   always Figma's
+ * @typedef {{ version: 2, source: Source, frame: { name: string, width: number, height: number },
+ *   elements: Record<string, Element> }} Snapshot
+ * @typedef {{ version: 1, source: SourceV1, frame: { name: string, width: number, height: number },
+ *   elements: Record<string, Element> }} SnapshotV1 written by 0.6.0 and before; still read, never written
  */
 
-export const SNAPSHOT_VERSION = 1;
+export const SNAPSHOT_VERSION = 2;
 
 const HEX = /^#[0-9A-F]{6}([0-9A-F]{2})?$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
@@ -33,6 +42,7 @@ const isText = (v) => typeof v === 'string' && v.length > 0;
 
 /**
  * Checks a parsed snapshot against the format.
+ * Version 1 (0.6.0 and before) is still valid; it differs only in `source`.
  * @param {unknown} value
  * @returns {string[]} one message per problem, each starting with the JSON path; empty when the snapshot is valid
  */
@@ -144,14 +154,17 @@ export function validateSnapshot(value) {
   };
 
   if (!shape('$', value, ['version', 'source', 'frame', 'elements'])) return errors;
-  if (value.version !== SNAPSHOT_VERSION) fail('$.version', `must be ${SNAPSHOT_VERSION}`);
+  const { version, source, frame, elements } = value;
+  if (version !== SNAPSHOT_VERSION && version !== 1) fail('$.version', `must be ${SNAPSHOT_VERSION} (or 1, the earlier format)`);
 
-  const { source, frame, elements } = value;
-  if (shape('$.source', source, ['fileKey', 'nodeId', 'fileVersion', 'fetchedAt'])) {
-    text('$.source.fileKey', source.fileKey);
-    text('$.source.nodeId', source.nodeId);
-    text('$.source.fileVersion', source.fileVersion);
-    if (typeof source.fetchedAt !== 'string' || !ISO_DATE.test(source.fetchedAt)) fail('$.source.fetchedAt', 'must be an ISO 8601 UTC time');
+  const fields = version === 1 ? { required: ['fileKey', 'nodeId', 'fileVersion', 'fetchedAt'], optional: [] }
+    : { required: ['provider', 'file', 'node', 'fetchedAt'], optional: ['revision'] };
+  if (shape('$.source', source, fields.required, fields.optional)) {
+    for (const key of [...fields.required, ...fields.optional]) {
+      if (key === 'fetchedAt') {
+        if (typeof source.fetchedAt !== 'string' || !ISO_DATE.test(source.fetchedAt)) fail('$.source.fetchedAt', 'must be an ISO 8601 UTC time');
+      } else if (key in source) text(`$.source.${key}`, source[key]);
+    }
   }
   if (shape('$.frame', frame, ['name', 'width', 'height'])) {
     text('$.frame.name', frame.name);

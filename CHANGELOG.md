@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Snapshots are version 2: `source` names its design tool, `{ "provider": "figma", "file", "node", "revision",
+  "fetchedAt" }`, in place of Figma's `fileKey`, `nodeId` and `fileVersion`. The rest of the format is unchanged and
+  knows no design tool. `figma snapshot` writes version 2; version 1 snapshots are still valid and checked as before.
+  Versions before this one refuse a version 2 snapshot.
+
 ### Added
 
 - `figma image --file <key> --node <id> [--scale <n>] --out <png>` writes Figma's render of a node, a PNG of its own

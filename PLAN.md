@@ -64,13 +64,22 @@ again before relying on a number.
 
 ## The snapshot
 
-One file per Figma frame (one viewport). Coordinates are relative to the frame's top-left corner, in Figma units (CSS
-px at 1x).
+One file per design frame (one viewport). Coordinates are relative to the frame's top-left corner, in CSS px at 1x.
+
+The format knows no design tool. A provider reads one tool and writes this format: today only Figma (`src/figma/`,
+`ui-verify figma snapshot`). Another tool (Penpot, say) would be its own folder and its own `<tool> snapshot` command,
+writing the same format; the checks, `compare` and `check` read every snapshot the same way. One shared format, not
+one per tool: what the checks compare (box, fill, radius, type, auto layout) is CSS's, not a tool's. A provider maps
+what its tool has onto it and writes `{ "unsupported": "<reason>" }` for what does not map.
+
+`source` says where the frame was read: `provider` (`figma`), `file` and `node` (the tool's ids for the file and the
+frame), `revision` (the file's version, when the tool has one) and `fetchedAt`. Version 1 (0.6.0 and before) had
+Figma's own `{ fileKey, nodeId, fileVersion, fetchedAt }`; it is still valid, never written.
 
 ```json
 {
-  "version": 1,
-  "source": { "fileKey": "AbC123", "nodeId": "12:1", "fileVersion": "…", "fetchedAt": "2026-12-18T09:00:00Z" },
+  "version": 2,
+  "source": { "provider": "figma", "file": "AbC123", "node": "12:1", "revision": "…", "fetchedAt": "2026-12-18T09:00:00Z" },
   "frame": { "name": "Login / Desktop", "width": 1440, "height": 900 },
   "elements": {
     "login-button": {

@@ -18,17 +18,33 @@ test('the example snapshot is valid', () => {
 test('the top level', () => {
   assert.deepEqual(validateSnapshot(null), ['$: must be an object']);
   assert.deepEqual(validateSnapshot([]), ['$: must be an object']);
-  assert.deepEqual(errorsAfter((s) => { s.version = 2; }), ['$.version: must be 1']);
+  assert.deepEqual(errorsAfter((s) => { s.version = 3; }), ['$.version: must be 2 (or 1, the earlier format)']);
   assert.deepEqual(errorsAfter((s) => { delete s.frame; }), ['$.frame: is missing', '$.frame: must be an object']);
   assert.deepEqual(errorsAfter((s) => { s.extra = 1; }), ['$.extra: is not part of the format']);
 });
 
 test('source and frame', () => {
-  assert.deepEqual(errorsAfter((s) => { s.source.fileKey = ''; }), ['$.source.fileKey: must be a non-empty string']);
+  assert.deepEqual(errorsAfter((s) => { s.source.file = ''; }), ['$.source.file: must be a non-empty string']);
+  assert.deepEqual(errorsAfter((s) => { delete s.source.provider; }), ['$.source.provider: is missing']);
+  assert.deepEqual(errorsAfter((s) => { delete s.source.revision; }), []);
+  assert.deepEqual(errorsAfter((s) => { s.source.revision = 7; }), ['$.source.revision: must be a non-empty string']);
+  assert.deepEqual(errorsAfter((s) => { s.source.fileKey = 'AbC123'; }), ['$.source.fileKey: is not part of the format']);
   assert.deepEqual(errorsAfter((s) => { s.source.fetchedAt = '2026-12-18'; }), ['$.source.fetchedAt: must be an ISO 8601 UTC time']);
   assert.deepEqual(errorsAfter((s) => { s.source.fetchedAt = '2026-12-18T09:00:00.123Z'; }), []);
   assert.deepEqual(errorsAfter((s) => { s.frame.width = 0; }), ['$.frame.width: must be 1 or more']);
   assert.deepEqual(errorsAfter((s) => { s.frame.height = '900'; }), ['$.frame.height: must be a number']);
+});
+
+test('version 1 (0.6.0 and before) is still valid, with its Figma source', () => {
+  /** @param {any} s */
+  const toV1 = (s) => {
+    s.version = 1;
+    s.source = { fileKey: 'AbC123', nodeId: '12:1', fileVersion: '2154887960', fetchedAt: '2026-12-18T09:00:00Z' };
+  };
+  assert.deepEqual(errorsAfter(toV1), []);
+  assert.deepEqual(errorsAfter((s) => { toV1(s); s.source.fileVersion = ''; }), ['$.source.fileVersion: must be a non-empty string']);
+  assert.deepEqual(errorsAfter((s) => { toV1(s); s.source.provider = 'figma'; }), ['$.source.provider: is not part of the format']);
+  assert.deepEqual(errorsAfter((s) => { s.source = { fileKey: 'AbC123', nodeId: '12:1', fileVersion: '1', fetchedAt: '2026-12-18T09:00:00Z' }; }).length > 0, true);
 });
 
 test('elements: at least one, ids without whitespace', () => {

@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "source": { "fileKey": "Az2U56YXCbfdgvOud3JvQf", "nodeId": "1:2", "fileVersion": "2434235925121302583", "fetchedAt": "2026-12-18T09:00:00Z" },
+  "version": 2,
+  "source": { "provider": "figma", "file": "Az2U56YXCbfdgvOud3JvQf", "node": "1:2", "revision": "2434235925121302583", "fetchedAt": "2026-12-18T09:00:00Z" },
   "frame": { "name": "Login / Desktop", "width": 1440, "height": 900 },
   "elements": {
     "login-card": {

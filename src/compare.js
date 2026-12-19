@@ -27,7 +27,7 @@ const loadPlaywright = () => import('@playwright/test');
  * @throws {CouldNotRun}
  */
 export async function compare(options, io, deps = {}) {
-  /** @type {import('./snapshot/format.js').Snapshot} */
+  /** @type {import('./snapshot/format.js').Snapshot | import('./snapshot/format.js').SnapshotV1} */
   let snapshot;
   try {
     snapshot = JSON.parse(await readFile(options.snapshot, 'utf8'));

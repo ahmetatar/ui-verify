@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildSnapshot, colorOf, DesignError, markersIn, normalizeNodeId, toHex } from '../src/figma/extract.js';
+import { toHex } from '../src/color.js';
+import { buildSnapshot, colorOf, DesignError, markersIn, normalizeNodeId } from '../src/figma/extract.js';
 import { validateSnapshot } from '../src/snapshot/format.js';
 import { fixture, IDS } from './helpers.js';
 

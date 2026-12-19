@@ -1,6 +1,7 @@
-// Turns a Figma "GET /v1/files/:key/nodes" response into a snapshot (PLAN.md "The snapshot"). Pure: no network, no
-// clock; the caller passes both in.
+// The Figma provider: turns a Figma "GET /v1/files/:key/nodes" response into a snapshot (PLAN.md "The snapshot"). Pure:
+// no network, no clock; the caller passes both in.
 
+import { toHex } from '../color.js';
 import { SNAPSHOT_VERSION } from '../snapshot/format.js';
 
 /**
@@ -55,17 +56,6 @@ export const markersIn = (name) => [...name.matchAll(MARKER)].map((m) => m[1]);
 /** @param {number} n rounded to 2 decimals, which hides Figma's float noise */
 const round = (n) => Math.round(n * 100) / 100;
 
-/** @param {number} c a channel from 0 to 1 */
-const hex2 = (c) => Math.round(Math.min(1, Math.max(0, c)) * 255).toString(16).padStart(2, '0').toUpperCase();
-
-/**
- * @param {FigmaRGBA} color @param {number} [opacity] the paint's opacity
- * @returns {string} #RRGGBB, or #RRGGBBAA when not opaque
- */
-export function toHex({ r, g, b, a }, opacity = 1) {
-  const alpha = a * opacity;
-  return `#${hex2(r)}${hex2(g)}${hex2(b)}${alpha < 1 ? hex2(alpha) : ''}`;
-}
 
 /** @param {FigmaPaint} paint */
 const isVisible = (paint) => paint.visible !== false && paint.opacity !== 0;
@@ -294,7 +284,7 @@ export function buildSnapshot(response, { fileKey, nodeId, ids, fetchedAt }) {
 
   return {
     version: SNAPSHOT_VERSION,
-    source: { fileKey, nodeId, fileVersion: response.version, fetchedAt },
+    source: { provider: 'figma', file: fileKey, node: nodeId, revision: response.version, fetchedAt },
     frame: { name: frame.name, width: round(frameBox.width), height: round(frameBox.height) },
     elements: Object.fromEntries(ids.map((id) => {
       const node = /** @type {FigmaNode[]} */ (found.get(id))[0];

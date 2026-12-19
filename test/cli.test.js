@@ -69,12 +69,12 @@ test('check: a valid snapshot exits 0', () => {
 });
 
 test('check: an invalid snapshot exits 1 with every problem', () => {
-  const file = tempFile(JSON.stringify({ ...JSON.parse(readFileSync(SNAPSHOT, 'utf8')), version: 2, extra: true }));
+  const file = tempFile(JSON.stringify({ ...JSON.parse(readFileSync(SNAPSHOT, 'utf8')), version: 3, extra: true }));
   const r = run('check', SNAPSHOT, file);
   assert.equal(r.status, 1);
   const [head, ...problems] = r.stderr.trimEnd().split('\n');
   assert.equal(head, `invalid ${file}`);
-  assert.deepEqual(problems.sort(), ['  $.extra: is not part of the format', '  $.version: must be 1']);
+  assert.deepEqual(problems.sort(), ['  $.extra: is not part of the format', '  $.version: must be 2 (or 1, the earlier format)']);
   assert.equal(r.stdout, `ok ${SNAPSHOT}\n`);
 });
 
