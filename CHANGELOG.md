@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-19
+
 ### Changed
 
 - `fill` is checked on every element: where the design paints no fill (a text layer, a frame without one), the page's
