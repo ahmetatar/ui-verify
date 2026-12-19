@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
-import { getFileNodes, FigmaError } from './figma/client.js';
+import { getFileNodes, getImage, FigmaError } from './figma/client.js';
 import { buildSnapshot, DesignError, normalizeNodeId } from './figma/extract.js';
 import { compare, CouldNotRun } from './compare.js';
 import { CHECKS, OptionError } from './layout.js';
@@ -22,6 +22,9 @@ Commands:
       --tokens names the colors from a design tokens file (W3C format): the token carrying the color's
       Figma variable id in $extensions["com.figma"].variableId, else the one token with its value.
       Exit 0 written, 1 a layer is missing, doubled or ambiguous, 2 could not run.
+  figma image --file <key> --node <id> [--scale <n>] --out <png>
+      Writes the node as Figma renders it, a PNG of its own box (FIGMA_TOKEN), for a person to look at; it is
+      never a pass or fail. --scale: 0.01 to 4 (default 1, the CSS px of the snapshot). Exit 0 written, 2 could not run.
   check <snapshot>...
       Checks the snapshots' format. Exit 0 all valid, 1 any invalid, 2 no file given.
   compare --url <url> --snapshot <file> [options]
@@ -73,7 +76,8 @@ export async function main(argv, io, deps = {}) {
     if (command === 'check') return await check(argv.slice(1), io);
     if (command === 'compare') return await compareCommand(argv.slice(1), io);
     if (command === 'figma' && sub === 'snapshot') return await figmaSnapshot(argv.slice(2), io, deps);
-    if (command === 'figma') return usageError(sub ? `unknown command "figma ${sub}"` : 'figma needs a subcommand: snapshot');
+    if (command === 'figma' && sub === 'image') return await figmaImage(argv.slice(2), io, deps);
+    if (command === 'figma') return usageError(sub ? `unknown command "figma ${sub}"` : 'figma needs a subcommand: snapshot or image');
 
     const { values, positionals } = parseArgs({
       args: argv,
@@ -196,6 +200,44 @@ async function figmaSnapshot(args, io, deps) {
       io.err(`ui-verify: the design does not name the elements:\n${error.problems.map((p) => `  ${p}\n`).join('')}`);
       return EXIT.fail;
     }
+    if (error instanceof FigmaError) {
+      io.err(`ui-verify: ${error.message}\n`);
+      return EXIT.couldNotRun;
+    }
+    throw error;
+  }
+}
+
+/**
+ * ui-verify figma image --file <key> --node <id> [--scale <n>] --out <png>
+ * @param {string[]} args @param {IO} io @param {Deps} deps
+ */
+async function figmaImage(args, io, deps) {
+  const { values } = parseArgs({
+    args,
+    options: { file: { type: 'string' }, node: { type: 'string' }, scale: { type: 'string' }, out: { type: 'string' } },
+  });
+  const missing = ['file', 'node', 'out'].filter((k) => !values[/** @type {keyof typeof values} */ (k)]);
+  if (missing.length > 0) {
+    io.err(`ui-verify: figma image needs ${missing.map((k) => `--${k}`).join(', ')}\n\n${USAGE}`);
+    return EXIT.couldNotRun;
+  }
+  const scale = values.scale === undefined ? 1 : Number(values.scale);
+  if (!(scale >= 0.01 && scale <= 4)) {
+    io.err(`ui-verify: --scale takes a number from 0.01 to 4 (Figma's range); got ${JSON.stringify(values.scale)}\n`);
+    return EXIT.couldNotRun;
+  }
+  const fileKey = /** @type {string} */ (values.file);
+  const nodeId = normalizeNodeId(/** @type {string} */ (values.node));
+  const out = /** @type {string} */ (values.out);
+  const env = deps.env ?? process.env;
+  try {
+    const image = await getImage({ fileKey, nodeId, scale, token: env.FIGMA_TOKEN, fetch: deps.fetch });
+    await mkdir(dirname(out), { recursive: true });
+    await writeFile(out, image.png);
+    io.out(`wrote ${out}: node ${nodeId} at scale ${scale}, ${image.width}×${image.height} px\n`);
+    return EXIT.pass;
+  } catch (error) {
     if (error instanceof FigmaError) {
       io.err(`ui-verify: ${error.message}\n`);
       return EXIT.couldNotRun;

@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { main } from '../src/cli.js';
@@ -227,7 +228,145 @@ test('figma snapshot: missing options, bad ids and unknown options exit 2', asyn
 });
 
 test('figma: an unknown subcommand exits 2', () => {
-  const r = run('figma', 'image');
+  const r = run('figma', 'export');
   assert.equal(r.status, 2);
-  assert.match(r.stderr, /unknown command "figma image"/);
+  assert.match(r.stderr, /unknown command "figma export"/);
+});
+
+// figma image, with Figma replaced by answers shaped as its docs give them (GET image, file endpoints): no image
+// call has been recorded, since Figma rate-limited the test file (PLAN.md "Open").
+
+/** @param {Buffer} bytes @returns {number} PNG's CRC-32 (zlib.crc32 needs Node 20.15) */
+function crc32(bytes) {
+  let crc = ~0;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return ~crc >>> 0;
+}
+
+/** @param {number} width @param {number} height @returns {Buffer} a real PNG, white, 8-bit RGB */
+function makePng(width, height) {
+  /** @param {string} type @param {Buffer} data */
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8);
+  const rows = Buffer.alloc((1 + width * 3) * height, 0xff);
+  for (let y = 0; y < height; y++) rows[y * (1 + width * 3)] = 0;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+const PNG = makePng(3, 2);
+const IMAGE_URL = 'https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/abc';
+
+/**
+ * Runs main() against a fake Figma: the API answers `api`, the image URL answers `download`.
+ * @param {string[]} argv
+ * @param {{ api?: { status?: number, body?: string, headers?: Record<string, string> },
+ *   download?: { status?: number, body?: Uint8Array | string } | { throws: Error }, token?: string | null }} [figma]
+ */
+async function image(argv, figma = {}) {
+  /** @type {{ url: string, headers: any }[]} */
+  const calls = [];
+  /** @type {typeof fetch} */
+  const fakeFetch = async (url, init) => {
+    calls.push({ url: String(url), headers: init?.headers });
+    if (String(url).startsWith('https://api.figma.com/')) {
+      const api = figma.api ?? {};
+      return new Response(api.body ?? JSON.stringify({ err: null, images: { '12:1': IMAGE_URL } }), { status: api.status ?? 200, headers: api.headers });
+    }
+    const download = figma.download ?? {};
+    if ('throws' in download) throw download.throws;
+    return new Response(/** @type {BodyInit} */ (download.body ?? PNG), { status: download.status ?? 200 });
+  };
+  let out = '';
+  let err = '';
+  const code = await main(['figma', 'image', ...argv], { out: (t) => { out += t; }, err: (t) => { err += t; } }, {
+    fetch: fakeFetch,
+    env: figma.token === null ? {} : { FIGMA_TOKEN: figma.token ?? 'figd_test' },
+  });
+  return { code, out, err, calls };
+}
+
+const pngOut = () => join(mkdtempSync(join(tmpdir(), 'ui-verify-')), 'design', 'login.png');
+const FRAME = ['--file', 'AbC123', '--node', '12-1'];
+
+test('figma image: writes the PNG Figma renders of the node\'s own box, sending the token to Figma only', async () => {
+  const out = pngOut();
+  const r = await image([...FRAME, '--out', out]);
+  assert.equal(r.code, 0, r.err);
+  assert.equal(r.out, `wrote ${out}: node 12:1 at scale 1, 3×2 px\n`);
+  assert.deepEqual(readFileSync(out), PNG);
+  assert.deepEqual(r.calls, [
+    { url: 'https://api.figma.com/v1/images/AbC123?ids=12%3A1&scale=1&format=png&use_absolute_bounds=true', headers: { 'X-Figma-Token': 'figd_test' } },
+    { url: IMAGE_URL, headers: undefined },
+  ]);
+});
+
+test('figma image: --scale is passed on, from 0.01 to 4; outside that exits 2 without calling Figma', async () => {
+  const r = await image([...FRAME, '--scale', '2', '--out', pngOut()]);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.calls[0].url, /&scale=2&/);
+  assert.match(r.out, /at scale 2, 3×2 px/);
+  for (const scale of ['0', '4.5', 'big', '', '-1']) {
+    const bad = await image([...FRAME, `--scale=${scale}`, '--out', pngOut()]);
+    assert.equal(bad.code, 2, scale);
+    assert.match(bad.err, /--scale takes a number from 0\.01 to 4/);
+    assert.equal(bad.calls.length, 0);
+  }
+  for (const scale of ['0.01', '4']) assert.equal((await image([...FRAME, '--scale', scale, '--out', pngOut()])).code, 0, scale);
+});
+
+test('figma image: a node Figma could not render exits 2 and writes nothing', async () => {
+  const out = pngOut();
+  const r = await image([...FRAME, '--out', out], { api: { body: JSON.stringify({ err: null, images: { '12:1': null } }) } });
+  assert.equal(r.code, 2);
+  assert.match(r.err, /Figma rendered no image of node 12:1: the file has no such node, or it is hidden or draws nothing/);
+  assert.equal(existsSync(out), false);
+  assert.equal(r.calls.length, 1);
+  const failed = await image([...FRAME, '--out', out], { api: { body: JSON.stringify({ err: 'Render timeout', images: {} }) } });
+  assert.equal(failed.code, 2);
+  assert.match(failed.err, /Figma could not render: Render timeout/);
+});
+
+test('figma image: Figma\'s errors, no token and a failed download exit 2 with a reason, writing nothing', async () => {
+  const cases = /** @type {[Parameters<typeof image>[1], RegExp][]} */ ([
+    [{ api: ERRORS.badToken }, /Figma answered 403 \(Invalid token\): the token is invalid/],
+    [{ api: ERRORS.rateLimited }, /Figma answered 429 \(Rate limit exceeded\): rate limited; retry after 390521 seconds/],
+    [{ api: { status: 500, body: '{"status":500,"err":"Unexpected rendering error"}' } }, /Figma answered 500 \(Unexpected rendering error\)/],
+    [{ token: null }, /FIGMA_TOKEN is not set/],
+    [{ download: { status: 403 } }, /could not download the image Figma rendered: it answered 403/],
+    [{ download: { throws: new TypeError('fetch failed') } }, /could not download the image Figma rendered: fetch failed/],
+    [{ download: { body: '<Error>AccessDenied</Error>' } }, /the image Figma rendered is not a PNG/],
+  ]);
+  for (const [figma, message] of cases) {
+    const out = pngOut();
+    const r = await image([...FRAME, '--out', out], figma);
+    assert.equal(r.code, 2, message.source);
+    assert.match(r.err, message);
+    assert.equal(existsSync(out), false, message.source);
+  }
+});
+
+test('figma image: missing options and unknown options exit 2', async () => {
+  const missing = await image(['--file', 'AbC123']);
+  assert.equal(missing.code, 2);
+  assert.match(missing.err, /figma image needs --node, --out/);
+  const unknown = await image([...FRAME, '--out', pngOut(), '--format', 'svg']);
+  assert.equal(unknown.code, 2);
+  assert.match(unknown.err, /--format/);
+  assert.equal(unknown.calls.length, 0);
 });

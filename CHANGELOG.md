@@ -5,6 +5,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `figma image --file <key> --node <id> [--scale <n>] --out <png>` writes Figma's render of a node, a PNG of its own
+  box, to look at beside the page; it is never a pass or fail.
+
 ## [0.6.0] - 2026-12-19
 
 ### Changed

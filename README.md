@@ -77,6 +77,13 @@ Enterprise plan through the API, so the id is matched through the tokens file:
 A failing check then names the token: `login-button fill: #000000, expected #1F6FEB (color.accent.default)`.
 
 ```sh
+ui-verify figma image --file AbC123 --node 12:1 --out e2e/design/login.png   # --scale 0.01–4, default 1
+```
+
+`figma image` writes the frame as Figma renders it: a PNG of the frame's own box (its width and height at the scale;
+shadows and content past its edge are cut off), to look at beside the running page. It is never a pass or fail.
+
+```sh
 ui-verify compare --url http://localhost:3000/login --snapshot e2e/design/login.json \
   --skip hero-image:fill --allow-overlap hero-image:promo-badge
 ```

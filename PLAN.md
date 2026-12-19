@@ -195,8 +195,14 @@ ui-verify figma snapshot --file <key> --node <frame id> --ids <a,b,c> [--tokens 
 ui-verify check <snapshot>...                     the file's format; exit 0 or 1
 ui-verify compare --url <url> --snapshot <file> [--tolerance <px>] [--width <px>] [--frame <id>] [--only <ids>]
                   [--skip <id:check,…>] [--root <id>] [--allow-overlap <a:b,…>] [--min-target <px>] [--json]
-ui-verify figma image --file <key> --node <id> --out <png>     (phase 6)
+ui-verify figma image --file <key> --node <id> [--scale <n>] --out <png>
 ```
+
+`figma image` writes Figma's render of the node (`GET /v1/images/:key`, PNG, `use_absolute_bounds`: the node's own
+box, so a frame is its width and height times the scale) for a person or an evaluator to look at; never a verdict.
+`--scale` is Figma's 0.01 to 4, default 1 (the snapshot's CSS px). The image URL Figma answers with is downloaded without
+the token. Exit 0 written, 2 could not run (no token, Figma's error, a node it renders no image of, a download that
+fails or is not a PNG). Its tests run on answers shaped as Figma's docs give them: no image call has been recorded.
 
 `compare` opens the URL in Chromium at the frame's width and height and runs both checks; it is for the evaluator and for a
 person, outside the tests. Exit codes: 0 pass, 1 fail (a measured difference), 2 could not run (no browser, URL does
@@ -236,7 +242,7 @@ Each phase ends with its tests green and a release.
    the default tolerance from it. Every check is shown to catch its mutation (the mutation skill).
 4. **Token names.** `--tokens`, matching by `$extensions` variable id, then by unique value.
 5. **acproof-ui.** The changes above, with tests in acproof-ui against a fixture project.
-6. **Later, each its own decision:** `figma image` and a pixel-diff PNG as a PR artifact (advice only); iOS (an
+6. **Later, each its own decision:** `figma image` (done, 2026-12-19) and a pixel-diff PNG as a PR artifact (advice only); iOS (an
    XCUITest helper that writes frames by accessibility identifier, compared by the CLI); Android; a vision model as
    evaluator advice.
 
@@ -282,8 +288,8 @@ colors yet.
 2. **acproof-design's tokens.** Its tokens.json gives a color per mode (`{ "light": …, "dark": … }`), which `--tokens`
    refuses (exit 2). Not decided: a mode option in ui-verify (`--mode light`), or acproof-design also writing plain
    W3C tokens.
-3. **Phase 6.** `figma image` and a pixel-diff PNG, iOS, Android, a vision model as evaluator advice: each its own
-   decision, none started.
+3. **Phase 6.** `figma image` is done but has never run against real Figma (the 429 above). A pixel-diff PNG, iOS,
+   Android, a vision model as evaluator advice: each its own decision, none started.
 
 ## Not in scope
 
