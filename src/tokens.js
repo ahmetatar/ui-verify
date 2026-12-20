@@ -1,5 +1,6 @@
 // Token names for the snapshot's colors (PLAN.md "Talking to Figma", decision 2): read from a design tokens file in the
-// W3C format (DTCG), matched by the Figma variable id a token carries, then by a value exactly one token has.
+// W3C format (DTCG), matched by the Figma variable id a token carries, then by a value exactly one token has. A color
+// may differ by mode, `"$value": { "light": …, "dark": … }` (as acproof-design writes it); one mode is read.
 
 import { parseColor } from './css.js';
 import { toHex } from './color.js';
@@ -48,13 +49,22 @@ export function colorOf(value) {
 }
 
 /**
+ * A color given per mode: an object of mode names that is no DTCG color object, on a token typed color or untyped.
+ * @param {{ value: unknown, type?: string }} token
+ * @returns {token is { value: Record<string, unknown>, type?: string }}
+ */
+const isPerMode = (token) => (token.type === undefined || token.type === 'color') && isObject(token.value) && !('colorSpace' in token.value);
+
+/**
  * The color tokens of a DTCG file: every token whose type (its own or a group's) is color, or that has none and
- * holds a color. Aliases ("{group.token}") resolve to the token they name.
+ * holds a color. Aliases ("{group.token}") resolve to the token they name, in the same mode.
  * @param {unknown} file the parsed JSON
+ * @param {{ mode?: string }} [options] mode: the mode whose colors are read where a token gives one per mode; a file
+ *   with such tokens needs it, a file without them refuses it
  * @returns {ColorToken[]}
  * @throws {TokensError}
  */
-export function readTokens(file) {
+export function readTokens(file, { mode } = {}) {
   if (!isObject(file)) throw new TokensError(['the file must hold a JSON object of groups and tokens']);
   /** @type {Map<string, { value: unknown, type?: string, variableId?: string }>} */
   const all = new Map();
@@ -78,9 +88,22 @@ export function readTokens(file) {
   };
   walk(file, [], undefined);
 
+  const perMode = [...all.values()].filter(isPerMode);
+  const modes = [...new Set(perMode.flatMap((token) => Object.keys(token.value)))];
+  if (perMode.length > 0 && mode === undefined) {
+    throw new TokensError([...problems, `${perMode.length === 1 ? '1 token gives' : `${perMode.length} tokens give`} a color per mode (${modes.join(', ')}): choose one with --mode`]);
+  }
+  if (perMode.length === 0 && mode !== undefined) {
+    throw new TokensError([...problems, `--mode ${mode}: no token gives a color per mode`]);
+  }
+
   /** @param {string} name @param {string[]} seen @returns {{ value: unknown, type?: string }} */
   const resolve = (name, seen) => {
-    const token = /** @type {{ value: unknown, type?: string }} */ (all.get(name));
+    let token = /** @type {{ value: unknown, type?: string }} */ (all.get(name));
+    if (isPerMode(token)) {
+      if (!Object.hasOwn(token.value, /** @type {string} */ (mode))) throw new Error(`has no ${mode} value (${Object.keys(token.value).join(', ')})`);
+      token = { value: token.value[/** @type {string} */ (mode)], type: token.type };
+    }
     const alias = typeof token.value === 'string' ? ALIAS.exec(token.value.trim()) : null;
     if (!alias) return token;
     const target = alias[1];

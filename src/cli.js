@@ -20,10 +20,11 @@ const USAGE = `Usage: ui-verify <command> [options]
 Checks that a running UI matches its design (Figma or Penpot).
 
 Commands:
-  figma snapshot --file <key> --node <frame id> --ids <a,b,c> [--tokens <tokens.json>] --out <file>
+  figma snapshot --file <key> --node <frame id> --ids <a,b,c> [--tokens <tokens.json> [--mode <name>]] --out <file>
       Reads the frame from Figma (FIGMA_TOKEN) and writes the snapshot of the layers named #a, #b, #c.
       --tokens names the colors from a design tokens file (W3C format): the token carrying the color's
       Figma variable id in $extensions["com.figma"].variableId, else the one token with its value.
+      --mode: the mode the frame is drawn in, for a file giving colors per mode ({ "light": …, "dark": … }).
       Exit 0 written, 1 a layer is missing, doubled or ambiguous, 2 could not run.
   figma image --file <key> --node <id> [--scale <n>] --out <png>
       Writes the node as Figma renders it, a PNG of its own box (FIGMA_TOKEN), for a person to look at; it is
@@ -197,9 +198,14 @@ async function figmaSnapshot(args, io, deps) {
       node: { type: 'string' },
       ids: { type: 'string' },
       tokens: { type: 'string' },
+      mode: { type: 'string' },
       out: { type: 'string' },
     },
   });
+  if (values.mode !== undefined && (!values.tokens || values.mode === '')) {
+    io.err(`ui-verify: --mode needs ${values.mode === '' ? 'a mode name' : '--tokens'}\n`);
+    return EXIT.couldNotRun;
+  }
   const missing = ['file', 'node', 'ids', 'out'].filter((k) => !values[/** @type {keyof typeof values} */ (k)]);
   if (missing.length > 0) {
     io.err(`ui-verify: figma snapshot needs ${missing.map((k) => `--${k}`).join(', ')}\n\n${USAGE}`);
@@ -215,7 +221,7 @@ async function figmaSnapshot(args, io, deps) {
   let tokens = null;
   if (values.tokens) {
     try {
-      tokens = readTokens(JSON.parse(await readFile(values.tokens, 'utf8')));
+      tokens = readTokens(JSON.parse(await readFile(values.tokens, 'utf8')), { mode: values.mode });
     } catch (error) {
       const reason = error instanceof TokensError ? error.message : `cannot read ${values.tokens}: ${messageOf(error)}`;
       io.err(`ui-verify: ${reason}\n`);

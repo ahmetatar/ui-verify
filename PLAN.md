@@ -344,8 +344,14 @@ Phase 5 (acproof-ui): Contracts names a snapshot on one line with the ids checke
 paragraph or table cell are its ids. Besides a missing file, invalid JSON and a missing id, `acproof lint` fails a
 snapshot outside the test roots, since approve would not lock it, and one with no ids. The extension reads the
 snapshot's `elements` only, through acproof's sdk (its Markdown parser). acproof-design's tokens.json gives a color
-per mode (`{ "light": …, "dark": … }`), which `--tokens` refuses (exit 2), so its tokens cannot name a snapshot's
-colors yet.
+per mode (`{ "light": …, "dark": … }`); `figma snapshot --tokens <file> --mode <name>` reads it in one mode (decided
+2026-12-20, over acproof-design also writing plain W3C tokens: one repo changes, and a snapshot is one frame drawn in
+one mode). Aliases to a per-mode token resolve in the same mode, as acproof-design resolves them. A per-mode file
+without `--mode`, a token lacking the mode, and `--mode` on a file with no per-mode colors exit 2. Tried on
+acproof-design's templates/tokens.json against the recorded login snapshot (light): its semantic colors alias its
+palette, so every semantic color shares its value with a palette token and value matching names almost nothing (white:
+`color.palette.gray.0`, `color.surface.base`, `color.text.on-accent`). Its tokens carry no Figma variable id, so only
+the id would name them.
 
 
 - Layer naming: a marker `#<id>` in the layer name (see "The snapshot").
@@ -357,13 +363,10 @@ colors yet.
 
 1. **`--tokens` against real Figma.** Never run end to end: Figma answered 429 with Retry-After 390521 s on
    2026-12-18 (the Starter test file), so not before about 2026-12-23.
-2. **acproof-design's tokens.** Its tokens.json gives a color per mode (`{ "light": …, "dark": … }`), which `--tokens`
-   refuses (exit 2). Not decided: a mode option in ui-verify (`--mode light`), or acproof-design also writing plain
-   W3C tokens.
-3. **Penpot.** `penpot snapshot` ran on a board drawn through the plugin API, not by hand in the editor: a board a
+2. **Penpot.** `penpot snapshot` ran on a board drawn through the plugin API, not by hand in the editor: a board a
    designer draws may carry fields the script did not set (grid layouts, older files with `rx`, flipped shapes). No
    `penpot image` yet (Penpot renders through its exporter service, a separate decision).
-4. **Phase 6.** `figma image` is done but has never run against real Figma (the 429 above). A pixel-diff PNG, iOS,
+3. **Phase 6.** `figma image` is done but has never run against real Figma (the 429 above). A pixel-diff PNG, iOS,
    Android, a vision model as evaluator advice: each its own decision, none started.
 
 ## Not in scope

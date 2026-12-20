@@ -16,3 +16,10 @@ What it holds against `../snapshots/login-desktop.recorded.json`:
 - `color.danger.translucent`: alpha 0.5 against the badge's `#EF444480`.
 - `color.brand` (display-p3): a color in another space, never matched by value.
 - `space.*`: dimensions, which are not colors.
+
+## `login.modes.tokens.json`: written by hand
+
+Colors per mode in the shape acproof-design's `templates/tokens.json` writes (`"$value": { "light": …, "dark": … }`, a
+palette and semantic tokens aliasing it); not exported from acproof-design. `color.text.on-accent` aliases another
+per-mode token, so it resolves in the same mode. `color.accent.default` carries `VariableID:1:11`; its dark value
+differs from the recorded button. `typography.body` is an object value that is no mode.

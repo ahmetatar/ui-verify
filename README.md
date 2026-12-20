@@ -77,6 +77,11 @@ Enterprise plan through the API, so the id is matched through the tokens file:
 
 A failing check then names the token: `login-button fill: #000000, expected #1F6FEB (color.accent.default)`.
 
+A file that gives a color per mode, `"$value": { "light": "{color.palette.gray.900}", "dark": "…" }` (as
+acproof-design writes tokens.json), needs `--mode <name>`: the mode the frame is drawn in. Each such token, and each
+alias to one, is read in that mode; a token without it, a per-mode file without `--mode`, or `--mode` with a file that
+has no per-mode colors exits 2.
+
 ```sh
 ui-verify figma image --file AbC123 --node 12:1 --out e2e/design/login.png   # --scale 0.01–4, default 1
 ```

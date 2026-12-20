@@ -14,6 +14,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `figma snapshot --tokens <file> --mode <name>` reads a tokens file that gives colors per mode (`"$value": { "light":
+  …, "dark": … }`, as acproof-design writes it) in the mode named; aliases to such tokens resolve in the same mode.
+  Before, such a file exited 2. A per-mode file without `--mode`, a token without the mode, or `--mode` with no
+  per-mode colors exits 2.
 - `penpot snapshot (--link <url> | --file <id> --page <id> --board <id>) --ids <a,b,c> --out <file>` writes the snapshot
   of a Penpot board (`PENPOT_TOKEN`, `PENPOT_URL` for a self-hosted instance), in the same format as `figma snapshot`.
   Layers are named with the same `#<id>` markers; colors carry the names of the Penpot tokens applied to them.

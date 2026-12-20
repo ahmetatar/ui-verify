@@ -163,6 +163,26 @@ test('figma snapshot --tokens: a file it cannot read exits 2 before asking Figma
   assert.equal([missing, broken, notJson].flatMap((r) => r.calls).length, 0);
 });
 
+test('figma snapshot --tokens --mode: reads the mode of a per-mode file; without --tokens or a mode name exits 2', async () => {
+  const MODES = fileURLToPath(new URL('fixtures/tokens/login.modes.tokens.json', import.meta.url));
+  const out = outFile();
+  const r = await snapshot([...RECORDED_IDS, '--tokens', MODES, '--mode', 'light', '--out', out], { body: RECORDED });
+  assert.equal(r.code, 0, r.err);
+  assert.equal(JSON.parse(readFileSync(out, 'utf8')).elements['login-button'].fill.token, 'color.accent.default');
+  assert.match(r.out, /token names: 1\n {2}login-button fill #1F6FEB: color.accent.default \(variable id\)\n/);
+
+  const noMode = await snapshot([...RECORDED_IDS, '--tokens', MODES, '--out', outFile()]);
+  assert.equal(noMode.code, 2);
+  assert.equal(noMode.err, 'ui-verify: the tokens file cannot be read:\n  4 tokens give a color per mode (light, dark): choose one with --mode\n');
+  const noTokens = await snapshot([...RECORDED_IDS, '--mode', 'light', '--out', outFile()]);
+  assert.equal(noTokens.code, 2);
+  assert.equal(noTokens.err, 'ui-verify: --mode needs --tokens\n');
+  const empty = await snapshot([...RECORDED_IDS, '--tokens', MODES, '--mode', '', '--out', outFile()]);
+  assert.equal(empty.code, 2);
+  assert.equal(empty.err, 'ui-verify: --mode needs a mode name\n');
+  assert.equal([noMode, noTokens, empty].flatMap((r) => r.calls).length, 0);
+});
+
 test('figma snapshot: a missing layer exits 1 and writes nothing', async () => {
   const out = outFile();
   const r = await snapshot(['--file', 'AbC123', '--node', '12:1', '--ids', 'login-card,signup-link', '--out', out]);

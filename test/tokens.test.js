@@ -112,3 +112,75 @@ test('nameColors: no token for an id falls back to the value; unsupported values
   assert.deepEqual(report.named, ['login-button fill #1F6FEB: blue (value)']);
   assert.deepEqual(/** @type {any} */ (snapshot.elements['hero-image']).fill, { unsupported: 'IMAGE fill' });
 });
+
+const MODES = fixture('tokens/login.modes.tokens.json');
+
+test('readTokens: a color per mode is read in the mode given, aliases in that mode too', () => {
+  const palette = [
+    { name: 'color.palette.gray.0', value: '#FFFFFF' },
+    { name: 'color.palette.gray.50', value: '#F5F6F8' },
+    { name: 'color.palette.gray.900', value: '#111827' },
+    { name: 'color.palette.gray.1000', value: '#000000' },
+    { name: 'color.palette.blue.300', value: '#7EA6FF' },
+    { name: 'color.palette.blue.600', value: '#1F6FEB' },
+  ];
+  assert.deepEqual(readTokens(MODES, { mode: 'light' }), [
+    ...palette,
+    { name: 'color.surface.base', value: '#FFFFFF' },
+    { name: 'color.text.primary', value: '#111827' },
+    { name: 'color.text.on-accent', value: '#FFFFFF' },
+    { name: 'color.accent.default', value: '#1F6FEB', variableId: 'VariableID:1:11' },
+  ]);
+  assert.deepEqual(readTokens(MODES, { mode: 'dark' }), [
+    ...palette,
+    { name: 'color.surface.base', value: '#000000' },
+    { name: 'color.text.primary', value: '#F5F6F8' },
+    { name: 'color.text.on-accent', value: '#000000' },
+    { name: 'color.accent.default', value: '#7EA6FF', variableId: 'VariableID:1:11' },
+  ]);
+  // An untyped token can give its colors per mode; a mode's value may be a color, not only an alias.
+  assert.deepEqual(readTokens({ a: { $value: { light: '#fff', dark: '#000' } } }, { mode: 'dark' }), [{ name: 'a', value: '#000000' }]);
+});
+
+test('readTokens: per-mode colors need a mode, a plain file refuses one, a token lacking the mode is a problem', () => {
+  /** @param {unknown} file @param {{ mode?: string }} options */
+  const problemsOf = (file, options) => {
+    try {
+      readTokens(file, options);
+    } catch (error) {
+      assert.ok(error instanceof TokensError);
+      return error.problems;
+    }
+    assert.fail('no TokensError');
+  };
+  assert.deepEqual(problemsOf(MODES, {}), ['4 tokens give a color per mode (light, dark): choose one with --mode']);
+  assert.deepEqual(problemsOf(TOKENS, { mode: 'light' }), ['--mode light: no token gives a color per mode']);
+  // A problem found before the modes is still named.
+  const badId = { a: { $value: { light: '#fff' } }, b: { $value: '#000', $extensions: { 'com.figma': { variableId: 7 } } } };
+  assert.deepEqual(problemsOf(badId, {}), [
+    'b: $extensions["com.figma"].variableId must be a string',
+    '1 token gives a color per mode (light): choose one with --mode',
+  ]);
+  assert.deepEqual(problemsOf(MODES, { mode: 'dim' }), [
+    'color.surface.base: has no dim value (light, dark)',
+    'color.text.primary: has no dim value (light, dark)',
+    'color.text.on-accent: has no dim value (light, dark)',
+    'color.accent.default: has no dim value (light, dark)',
+  ]);
+  const half = { a: { $type: 'color', $value: { light: '#fff' } }, b: { $type: 'color', $value: { light: '#fff', dark: '#000' } } };
+  assert.deepEqual(problemsOf(half, { mode: 'dark' }), ['a: has no dark value (light)']);
+  // A mode's value that is no color is a problem like any other.
+  assert.deepEqual(problemsOf({ a: { $type: 'color', $value: { light: 'blue-ish' } } }, { mode: 'light' }), ['a: "blue-ish" is not a color']);
+});
+
+test('nameColors with a mode: the id names the button in both modes, a dark value is noted; shared values give no name', () => {
+  const light = fixture('snapshots/login-desktop.recorded.json');
+  const lightReport = nameColors(light, readTokens(MODES, { mode: 'light' }));
+  assert.deepEqual(lightReport.named, ['login-button fill #1F6FEB: color.accent.default (variable id)']);
+  assert.ok(lightReport.notes.includes('login-title text.color #111827: 2 tokens hold it (color.palette.gray.900, color.text.primary); no name'));
+
+  const dark = fixture('snapshots/login-desktop.recorded.json');
+  const darkReport = nameColors(dark, readTokens(MODES, { mode: 'dark' }));
+  assert.equal(/** @type {any} */ (dark.elements['login-button']).fill.token, 'color.accent.default');
+  assert.ok(darkReport.notes.includes('login-button fill: color.accent.default holds #7EA6FF; the design #1F6FEB'));
+});
