@@ -1,9 +1,10 @@
 {
   "name": "@acproof/ui-verify",
   "version": "0.6.0",
-  "description": "Check that a running UI matches its Figma design: positions, sizes, colors, type and radii of named elements, and no layout defects.",
+  "description": "Check that a running UI matches its Figma or Penpot design: positions, sizes, colors, type and radii of named elements, and no layout defects.",
   "keywords": [
     "figma",
+    "penpot",
     "playwright",
     "design",
     "layout",

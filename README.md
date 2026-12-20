@@ -1,6 +1,6 @@
 # ui-verify
 
-Checks that a running UI matches its Figma design: the elements a test names are where the design puts them, with the
+Checks that a running UI matches its Figma or Penpot design: the elements a test names are where the design puts them, with the
 sizes, colors, type and radii the design gives, and without layout defects (overflow, clipping, unwanted overlap).
 
 > **Status:** early (0.x). Snapshots, the Playwright checks and `compare` work, measured by a
@@ -8,9 +8,10 @@ sizes, colors, type and radii the design gives, and without layout defects (over
 
 ## How it works
 
-- **The reference is committed.** `ui-verify figma snapshot` reads a Figma frame once, with the REST API and a
-  personal access token, and writes a JSON snapshot into the repository. Tests and CI never talk to Figma.
-- **Only named elements.** A Figma layer whose name holds `#login-button` is checked against the element with
+- **The reference is committed.** `ui-verify figma snapshot` (or `penpot snapshot`) reads a frame once, with the
+  tool's API and a personal access token, and writes a JSON snapshot into the repository. Tests and CI never talk to
+  the design tool.
+- **Only named elements.** A layer whose name holds `#login-button` is checked against the element with
   `data-testid="login-button"`. Nothing else on the screen is inferred.
 - **Deterministic.** Every failure is a measured difference with one reason
   (`login-button box.width: 180, expected 160 ±2 (20 off)`). A similarity percentage is never a verdict.
@@ -82,6 +83,21 @@ ui-verify figma image --file AbC123 --node 12:1 --out e2e/design/login.png   # -
 
 `figma image` writes the frame as Figma renders it: a PNG of the frame's own box (its width and height at the scale;
 shadows and content past its edge are cut off), to look at beside the running page. It is never a pass or fail.
+
+### Penpot
+
+```sh
+# Name the layers in Penpot with the same markers. Select the board, right-click, "Copy link".
+export PENPOT_TOKEN=…   # Your account > Integrations > Personal access tokens; never commit it, CI needs none
+ui-verify penpot snapshot --link 'https://design.penpot.app/#/workspace?…&board-id=…' \
+  --ids login-button,email-field --out e2e/design/login.json
+```
+
+The link names the instance, the file, the page and the board. Without it, pass the ids yourself (`--file`, `--page`,
+`--board`; "Copy ID" in the board's menu gives the board's) and set `PENPOT_URL` for a self-hosted instance (default
+`https://design.penpot.app`; Penpot 2.12 or later). A color carries the name of the Penpot token applied to it, so a
+failing check names it; `--tokens` is Figma's only. The snapshot is the same format as Figma's and is checked the same
+way. A grid layout, a gradient or image fill and mixed text styles are unsupported, as with Figma.
 
 ```sh
 ui-verify compare --url http://localhost:3000/login --snapshot e2e/design/login.json \

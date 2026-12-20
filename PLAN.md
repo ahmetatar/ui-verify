@@ -66,9 +66,10 @@ again before relying on a number.
 
 One file per design frame (one viewport). Coordinates are relative to the frame's top-left corner, in CSS px at 1x.
 
-The format knows no design tool. A provider reads one tool and writes this format: today only Figma (`src/figma/`,
-`ui-verify figma snapshot`). Another tool (Penpot, say) would be its own folder and its own `<tool> snapshot` command,
-writing the same format; the checks, `compare` and `check` read every snapshot the same way. One shared format, not
+The format knows no design tool. A provider reads one tool and writes this format: Figma (`src/figma/`,
+`ui-verify figma snapshot`) and Penpot (`src/penpot/`, `ui-verify penpot snapshot`, see "The Penpot provider"). Each
+tool is its own folder and its own `<tool> snapshot` command, writing the same format; the layer markers and the box
+arithmetic they share are in `src/snapshot/design.js`; the checks, `compare` and `check` read every snapshot the same way. One shared format, not
 one per tool: what the checks compare (box, fill, radius, type, auto layout) is CSS's, not a tool's. A provider maps
 what its tool has onto it and writes `{ "unsupported": "<reason>" }` for what does not map.
 
@@ -121,6 +122,46 @@ Figma's own `{ fileKey, nodeId, fileVersion, fetchedAt }`; it is still valid, ne
 - `figma snapshot` exits 0 when written, 1 when the design does not name the elements (a missing or doubled id), 2
   when it could not run (no `FIGMA_TOKEN`, a node id the file lacks, Figma unreachable or answering an error, with
   Figma's own reason).
+
+## The Penpot provider
+
+`ui-verify penpot snapshot` reads one board with Penpot's RPC API and a personal access token (`PENPOT_TOKEN`, made
+under Your account > Integrations; header `Authorization: Token <token>`). Read from Penpot's source
+(github.com/penpot/penpot at 366d8de, 2026-12-18) and its docs; checked against design.penpot.app only as far as an
+unauthenticated call goes (2026-12-20: `401 {"type":"authentication","code":"authentication-required",…}`):
+
+- **Call.** `POST <instance>/api/main/methods/get-page` with `{ "fileId", "pageId", "objectId": <board> }` and
+  `Accept: application/json`: the page with only the board and its subtree in `objects`, keys in camelCase.
+  `/api/main/methods` is the path since Penpot 2.12 (the older `/api/rpc/command` still answers). `X-Client` is sent
+  because an instance may require one (the `client-header-check` flag). Errors come as `{ type, code, hint }`; a rate
+  limit sends `Retry-After` in seconds.
+- **Ids.** "Copy link" with a board selected gives `…/#/workspace?team-id=…&file-id=…&page-id=…&board-id=…`;
+  `--link` takes it whole (the instance is its origin). Without it, `--file`, `--page`, `--board` (UUIDs) and
+  `PENPOT_URL` (default `https://design.penpot.app`).
+- **Mapping** onto the format, each from the code that draws or lays out the shape:
+  - box: around the shape's four `points` (a rotated shape gets the box it covers), relative to the board's.
+  - fill: one visible fill (`fillOpacity` not 0); `fillColor` (`#rgb` or `#rrggbb`) with `fillOpacity` as the alpha;
+    a gradient or image fill, or an `image` shape, is unsupported. `appliedTokens.fill` (the Penpot token applied) is
+    the color's `token`, on the fill and on a text's color; `--tokens` is not offered.
+  - radius: `r1`–`r4` (top-left, top-right, bottom-right, bottom-left) on rects, boards and images, swapped by
+    `flipX`/`flipY` as Penpot stores them; `rx` in older files.
+  - text: the span's font family, size and weight (strings in Penpot), the paragraph's line height times the font size
+    (a span's line height is not drawn), the span's fills (or the older `fillColor` on the span; none: black). Defaults:
+    `sourcesanspro`, 14, 400, 1.2. Spans with text that differ in any of these are mixed styles (unsupported).
+    `growType` `fixed` (or none) is a fixed height; `auto-width` and `auto-height` are not.
+  - layout: `layout: "flex"`; `layoutFlexDir` row or column (reversed too); `layoutPadding` p1–p4, a `simple` padding
+    giving p1 to top and bottom and p2 to the sides; as in CSS, a row's `gap` is `columnGap` and its `crossGap` (when
+    `layoutWrapType` is `wrap`) `rowGap`, the other way round for a column; no `gap` under `space-between`. Children
+    that are hidden or `layoutItemAbsolute` are not laid out. A grid layout is unsupported.
+  - backdrop: the Figma rule on Penpot's terms. Penpot draws a shape's `shapes` in order (the last on top), except a
+    board with a layout, which sorts by `layoutItemZIndex` and draws its first child on top unless the flex direction
+    is reversed. A board clips its children unless `showContent`. A shape's area is Penpot's own render bounds
+    (`calculate-base-bounds`: shadows, layer blur and the stroke margin). Opacity, a blend mode other than `normal`, a
+    masked group, rotation, a flip, a visible stroke, shadow or blur rule a color out.
+- Exit codes as `figma snapshot`: 0 written, 1 the design does not name the elements, 2 could not run (no token, a
+  link without one board, ids that are no UUIDs, Penpot's error with its code and hint, a page without the board).
+- Not recorded yet: no token for a Penpot account was at hand, so the tests run on a page written by hand from the
+  schema (`test/fixtures/penpot/`). A recording from a real board is the next step (see "Open").
 
 ## The checks
 
@@ -205,6 +246,7 @@ ui-verify check <snapshot>...                     the file's format; exit 0 or 1
 ui-verify compare --url <url> --snapshot <file> [--tolerance <px>] [--width <px>] [--frame <id>] [--only <ids>]
                   [--skip <id:check,…>] [--root <id>] [--allow-overlap <a:b,…>] [--min-target <px>] [--json]
 ui-verify figma image --file <key> --node <id> [--scale <n>] --out <png>
+ui-verify penpot snapshot (--link <url> | --file <id> --page <id> --board <id>) --ids <a,b,c> --out <file>
 ```
 
 `figma image` writes Figma's render of the node (`GET /v1/images/:key`, PNG, `use_absolute_bounds`: the node's own
@@ -290,14 +332,18 @@ colors yet.
 - Fonts: the first computed family, and no fallback (phase 3).
 - `expectNoLayoutDefects`: named elements only, plus the page's horizontal scroll.
 
-## Open (2026-12-19)
+## Open (2026-12-20)
 
 1. **`--tokens` against real Figma.** Never run end to end: Figma answered 429 with Retry-After 390521 s on
    2026-12-18 (the Starter test file), so not before about 2026-12-23.
 2. **acproof-design's tokens.** Its tokens.json gives a color per mode (`{ "light": …, "dark": … }`), which `--tokens`
    refuses (exit 2). Not decided: a mode option in ui-verify (`--mode light`), or acproof-design also writing plain
    W3C tokens.
-3. **Phase 6.** `figma image` is done but has never run against real Figma (the 429 above). A pixel-diff PNG, iOS,
+3. **Penpot against a real board.** `penpot snapshot` has run only on a hand-written page: record `get-page` for a
+   board drawn like the Figma test frame (needs a `PENPOT_TOKEN`), compare it with the hand-written one, and check what
+   the JSON really writes for fills, text content and the layout fields. No `penpot image` yet (Penpot renders through
+   its exporter service, a separate decision).
+4. **Phase 6.** `figma image` is done but has never run against real Figma (the 429 above). A pixel-diff PNG, iOS,
    Android, a vision model as evaluator advice: each its own decision, none started.
 
 ## Not in scope

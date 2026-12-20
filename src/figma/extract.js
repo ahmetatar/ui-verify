@@ -2,7 +2,10 @@
 // no network, no clock; the caller passes both in.
 
 import { toHex } from '../color.js';
+import { contains, DesignError, findMarked, intersect, round, roundedCovers } from '../snapshot/design.js';
 import { SNAPSHOT_VERSION } from '../snapshot/format.js';
+
+export { DesignError, markersIn } from '../snapshot/design.js';
 
 /**
  * The fields of a Figma node this module reads (see @figma/rest-api-spec, api_types.ts).
@@ -31,31 +34,11 @@ import { SNAPSHOT_VERSION } from '../snapshot/format.js';
 /** Node types that have corner radii (CornerTrait). */
 const CORNER_TYPES = new Set(['FRAME', 'GROUP', 'RECTANGLE', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE']);
 
-/** A marker `#<id>`: preceded by the start or whitespace, running to whitespace or the end. */
-const MARKER = /(?:^|\s)#(\S+)/g;
-
-/** A design that does not meet the contract: a named element missing, doubled or ambiguous. */
-export class DesignError extends Error {
-  /** @param {string[]} problems */
-  constructor(problems) {
-    super(problems.join('\n'));
-    this.name = 'DesignError';
-    this.problems = problems;
-  }
-}
-
 /**
  * Figma node ids are `12:34`; URLs write them `12-34`.
  * @param {string} id
  */
 export const normalizeNodeId = (id) => id.replace(/^(\d+)-(\d+)$/, '$1:$2');
-
-/** @param {string} name @returns {string[]} the ids the layer name marks */
-export const markersIn = (name) => [...name.matchAll(MARKER)].map((m) => m[1]);
-
-/** @param {number} n rounded to 2 decimals, which hides Figma's float noise */
-const round = (n) => Math.round(n * 100) / 100;
-
 
 /** @param {FigmaPaint} paint */
 const isVisible = (paint) => paint.visible !== false && paint.opacity !== 0;
@@ -137,19 +120,6 @@ function layoutOf(node) {
 /** Node types whose fill paints their whole box (less the rounded corners). */
 const BOX_TYPES = new Set(['FRAME', 'RECTANGLE', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE']);
 
-/** @param {FigmaRect} a @param {FigmaRect} b @returns {FigmaRect | null} */
-function intersect(a, b) {
-  const x = Math.max(a.x, b.x);
-  const y = Math.max(a.y, b.y);
-  const width = Math.min(a.x + a.width, b.x + b.width) - x;
-  const height = Math.min(a.y + a.height, b.y + b.height) - y;
-  return width > 0 && height > 0 ? { x, y, width, height } : null;
-}
-
-/** @param {FigmaRect} outer @param {FigmaRect} inner */
-const contains = (outer, inner) => inner.x >= outer.x && inner.y >= outer.y
-  && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
-
 /** @param {FigmaNode} node whether it draws a stroke or an effect (a shadow, a blur) */
 const strokesOrEffects = (node) => ((node.strokeWeight ?? 1) > 0 && (node.strokes ?? []).some(isVisible))
   || (node.effects ?? []).some((e) => e.visible !== false);
@@ -194,9 +164,7 @@ export function backdropOf(frame, target) {
     if (!plain || !b || !BOX_TYPES.has(node.type) || node.isMask || (node.rotation ?? 0) !== 0) return undefined;
     if (!contains(shown, box) || strokesOrEffects(node)) return undefined;
     const r = Math.max(node.cornerRadius ?? 0, ...(node.rectangleCornerRadii ?? []));
-    const across = { x: b.x + r, y: b.y, width: b.width - 2 * r, height: b.height };
-    const down = { x: b.x, y: b.y + r, width: b.width, height: b.height - 2 * r };
-    if (r > 0 && !contains(across, box) && !contains(down, box)) return undefined;
+    if (r > 0 && !roundedCovers(b, r, box)) return undefined;
     const fill = colorOf(node.fills);
     return fill && !('unsupported' in fill) && fill.value.length === 7 ? fill : undefined;
   }
@@ -264,30 +232,14 @@ export function buildSnapshot(response, { fileKey, nodeId, ids, fetchedAt }) {
   const frameBox = frame.absoluteBoundingBox;
   if (!frameBox) throw new DesignError([`node ${nodeId} ("${frame.name}") has no bounding box; is it a frame?`]);
 
-  /** @type {Map<string, FigmaNode[]>} */
-  const found = new Map(ids.map((id) => [id, []]));
-  /** @type {string[]} */
-  const problems = [];
-  for (const node of descendants(frame)) {
-    const marks = markersIn(node.name);
-    if (marks.length > 1 && marks.some((m) => found.has(m))) {
-      problems.push(`layer "${node.name}" (${node.id}) holds ${marks.length} markers; a layer is one element`);
-      continue;
-    }
-    if (marks.length === 1) found.get(marks[0])?.push(node);
-  }
-  for (const [id, nodes] of found) {
-    if (nodes.length === 0) problems.push(`no visible layer in "${frame.name}" is named with #${id}`);
-    if (nodes.length > 1) problems.push(`#${id} names ${nodes.length} layers: ${nodes.map((n) => `"${n.name}" (${n.id})`).join(', ')}`);
-  }
-  if (problems.length > 0) throw new DesignError(problems);
+  const found = findMarked(descendants(frame), ids, frame.name);
 
   return {
     version: SNAPSHOT_VERSION,
     source: { provider: 'figma', file: fileKey, node: nodeId, revision: response.version, fetchedAt },
     frame: { name: frame.name, width: round(frameBox.width), height: round(frameBox.height) },
     elements: Object.fromEntries(ids.map((id) => {
-      const node = /** @type {FigmaNode[]} */ (found.get(id))[0];
+      const node = /** @type {FigmaNode} */ (found.get(id));
       const element = elementOf(node, frameBox);
       // Where the design paints no fill, the color behind it lets the page paint that same color instead.
       if (!element.fill) {

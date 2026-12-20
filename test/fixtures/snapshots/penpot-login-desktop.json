@@ -1,0 +1,62 @@
+{
+  "version": 2,
+  "source": { "provider": "penpot", "file": "f0000000-0000-4000-8000-000000000001", "node": "a0000000-0000-4000-8000-000000000001", "fetchedAt": "2026-12-18T09:00:00Z" },
+  "frame": { "name": "Login / Desktop", "width": 1440, "height": 900 },
+  "elements": {
+    "login-card": {
+      "nodeId": "a0000000-0000-4000-8000-000000000002",
+      "box": { "x": 520, "y": 200, "width": 400, "height": 520 },
+      "fill": { "value": "#FFFFFF" },
+      "radius": 16,
+      "layout": { "mode": "VERTICAL", "padding": [32, 32, 32, 32], "gap": 24 }
+    },
+    "login-title": {
+      "nodeId": "a0000000-0000-4000-8000-000000000003",
+      "box": { "x": 552, "y": 232, "width": 336, "height": 30, "heightFixed": false },
+      "text": { "fontFamily": "Inter", "fontSize": 24, "fontWeight": 700, "lineHeight": 30, "color": { "value": "#111827" } },
+      "backdrop": { "value": "#FFFFFF" }
+    },
+    "email-field": {
+      "nodeId": "a0000000-0000-4000-8000-000000000010",
+      "box": { "x": 552, "y": 286, "width": 336, "height": 48 },
+      "fill": { "value": "#FFFFFF" },
+      "radius": 8,
+      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 400, "lineHeight": 19.2, "color": { "value": "#6B7280" } },
+      "layout": { "mode": "HORIZONTAL", "padding": [12, 16, 12, 16] }
+    },
+    "login-button": {
+      "nodeId": "a0000000-0000-4000-8000-000000000034",
+      "box": { "x": 640, "y": 512, "width": 160, "height": 48 },
+      "fill": { "value": "#1F6FEB", "token": "color.accent.default" },
+      "radius": 8,
+      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 600, "lineHeight": 24, "color": { "value": "#FFFFFF" } },
+      "layout": { "mode": "HORIZONTAL", "padding": [12, 24, 12, 24] }
+    },
+    "footer-links": {
+      "nodeId": "a0000000-0000-4000-8000-000000000040",
+      "box": { "x": 552, "y": 576, "width": 336, "height": 40 },
+      "radius": 0,
+      "layout": { "mode": "HORIZONTAL", "padding": [0, 0, 0, 0], "crossGap": 4 },
+      "backdrop": { "value": "#FFFFFF" }
+    },
+    "hero-image": {
+      "nodeId": "a0000000-0000-4000-8000-000000000050",
+      "box": { "x": 0, "y": 0, "width": 1440, "height": 160 },
+      "fill": { "unsupported": "image fill" },
+      "radius": [12, 12, 0, 0]
+    },
+    "promo-badge": {
+      "nodeId": "a0000000-0000-4000-8000-000000000060",
+      "box": { "x": 899.5, "y": 20.25, "width": 80.5, "height": 24 },
+      "fill": { "value": "#EF444480" },
+      "radius": 12,
+      "text": { "fontFamily": "Inter", "fontSize": 12, "fontWeight": 700, "lineHeight": 18, "color": { "value": "#FFFFFF" } }
+    },
+    "legal-text": {
+      "nodeId": "a0000000-0000-4000-8000-000000000070",
+      "box": { "x": 552, "y": 640, "width": 336, "height": 40, "heightFixed": true },
+      "text": { "unsupported": "mixed text styles" },
+      "backdrop": { "value": "#FFFFFF" }
+    }
+  }
+}

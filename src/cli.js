@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { getFileNodes, getImage, FigmaError } from './figma/client.js';
-import { buildSnapshot, DesignError, normalizeNodeId } from './figma/extract.js';
+import { buildSnapshot, normalizeNodeId } from './figma/extract.js';
+import { getPage, isUuid, parseLink, PENPOT_URL, PenpotError } from './penpot/client.js';
+import { buildSnapshot as buildPenpotSnapshot } from './penpot/extract.js';
+import { DesignError } from './snapshot/design.js';
 import { compare, CouldNotRun } from './compare.js';
 import { CHECKS, OptionError } from './layout.js';
 import { validateSnapshot } from './snapshot/format.js';
@@ -14,7 +17,7 @@ export const EXIT = Object.freeze({ pass: 0, fail: 1, couldNotRun: 2, inconclusi
 
 const USAGE = `Usage: ui-verify <command> [options]
 
-Checks that a running UI matches its Figma design.
+Checks that a running UI matches its design (Figma or Penpot).
 
 Commands:
   figma snapshot --file <key> --node <frame id> --ids <a,b,c> [--tokens <tokens.json>] --out <file>
@@ -25,6 +28,12 @@ Commands:
   figma image --file <key> --node <id> [--scale <n>] --out <png>
       Writes the node as Figma renders it, a PNG of its own box (FIGMA_TOKEN), for a person to look at; it is
       never a pass or fail. --scale: 0.01 to 4 (default 1, the CSS px of the snapshot). Exit 0 written, 2 could not run.
+  penpot snapshot (--link <url> | --file <id> --page <id> --board <id>) --ids <a,b,c> --out <file>
+      Reads the board from Penpot (PENPOT_TOKEN) and writes the snapshot of the layers named #a, #b, #c.
+      --link: the link Penpot's "Copy link" gives with the board selected; it names the instance, the
+      file, the page and the board. Without it, the instance is PENPOT_URL (default ${PENPOT_URL}).
+      Colors carry the names of the Penpot tokens applied to them.
+      Exit 0 written, 1 a layer is missing, doubled or ambiguous, 2 could not run.
   check <snapshot>...
       Checks the snapshots' format. Exit 0 all valid, 1 any invalid, 2 no file given.
   compare --url <url> --snapshot <file> [options]
@@ -78,6 +87,8 @@ export async function main(argv, io, deps = {}) {
     if (command === 'figma' && sub === 'snapshot') return await figmaSnapshot(argv.slice(2), io, deps);
     if (command === 'figma' && sub === 'image') return await figmaImage(argv.slice(2), io, deps);
     if (command === 'figma') return usageError(sub ? `unknown command "figma ${sub}"` : 'figma needs a subcommand: snapshot or image');
+    if (command === 'penpot' && sub === 'snapshot') return await penpotSnapshot(argv.slice(2), io, deps);
+    if (command === 'penpot') return usageError(sub ? `unknown command "penpot ${sub}"` : 'penpot needs a subcommand: snapshot');
 
     const { values, positionals } = parseArgs({
       args: argv,
@@ -134,6 +145,47 @@ async function check(args, io) {
 }
 
 /**
+ * The element ids of --ids, or null (with the reason written) when it names none or one holds whitespace or #.
+ * @param {string} value @param {IO} io
+ * @returns {string[] | null}
+ */
+function idsOf(value, io) {
+  const ids = [...new Set(value.split(',').map((s) => s.trim()).filter(Boolean))];
+  if (ids.length === 0) {
+    io.err('ui-verify: --ids names no element\n');
+    return null;
+  }
+  const bad = ids.filter((id) => /\s|#/.test(id));
+  if (bad.length > 0) {
+    io.err(`ui-verify: an id holds whitespace or #: ${bad.join(', ')}\n`);
+    return null;
+  }
+  return ids;
+}
+
+/**
+ * Validates the snapshot a provider built and writes it.
+ * @param {import('./snapshot/format.js').Snapshot} snapshot @param {string} out @param {IO} io
+ */
+async function writeSnapshot(snapshot, out, io) {
+  const errors = validateSnapshot(snapshot);
+  if (errors.length > 0) throw new Error(`ui-verify built an invalid snapshot (a bug):\n${errors.join('\n')}`);
+  await mkdir(dirname(out), { recursive: true });
+  await writeFile(out, `${JSON.stringify(snapshot, null, 2)}\n`);
+  const n = Object.keys(snapshot.elements).length;
+  io.out(`wrote ${out}: ${n} element${n === 1 ? '' : 's'} from "${snapshot.frame.name}" (${snapshot.frame.width}×${snapshot.frame.height})\n`);
+}
+
+/** @param {Deps} deps @returns {string} now, to the second */
+const fetchedAt = (deps) => (deps.now ?? (() => new Date()))().toISOString().replace(/\.\d+Z$/, 'Z');
+
+/** @param {DesignError} error @param {IO} io */
+function designFailed(error, io) {
+  io.err(`ui-verify: the design does not name the elements:\n${error.problems.map((p) => `  ${p}\n`).join('')}`);
+  return EXIT.fail;
+}
+
+/**
  * ui-verify figma snapshot --file <key> --node <id> --ids <a,b,c> --out <file>
  * @param {string[]} args @param {IO} io @param {Deps} deps
  */
@@ -156,16 +208,8 @@ async function figmaSnapshot(args, io, deps) {
   const fileKey = /** @type {string} */ (values.file);
   const nodeId = normalizeNodeId(/** @type {string} */ (values.node));
   const out = /** @type {string} */ (values.out);
-  const ids = [...new Set(/** @type {string} */ (values.ids).split(',').map((s) => s.trim()).filter(Boolean))];
-  if (ids.length === 0) {
-    io.err('ui-verify: --ids names no element\n');
-    return EXIT.couldNotRun;
-  }
-  const bad = ids.filter((id) => /\s|#/.test(id));
-  if (bad.length > 0) {
-    io.err(`ui-verify: an id holds whitespace or #: ${bad.join(', ')}\n`);
-    return EXIT.couldNotRun;
-  }
+  const ids = idsOf(/** @type {string} */ (values.ids), io);
+  if (!ids) return EXIT.couldNotRun;
 
   /** @type {import('./tokens.js').ColorToken[] | null} */
   let tokens = null;
@@ -182,25 +226,87 @@ async function figmaSnapshot(args, io, deps) {
   const env = deps.env ?? process.env;
   try {
     const response = await getFileNodes({ fileKey, nodeId, token: env.FIGMA_TOKEN, fetch: deps.fetch });
-    const fetchedAt = (deps.now ?? (() => new Date()))().toISOString().replace(/\.\d+Z$/, 'Z');
-    const snapshot = buildSnapshot(response, { fileKey, nodeId, ids, fetchedAt });
+    const snapshot = buildSnapshot(response, { fileKey, nodeId, ids, fetchedAt: fetchedAt(deps) });
     const naming = tokens ? nameColors(snapshot, tokens) : null;
-    const errors = validateSnapshot(snapshot);
-    if (errors.length > 0) throw new Error(`ui-verify built an invalid snapshot (a bug):\n${errors.join('\n')}`);
-    await mkdir(dirname(out), { recursive: true });
-    await writeFile(out, `${JSON.stringify(snapshot, null, 2)}\n`);
-    io.out(`wrote ${out}: ${ids.length} element${ids.length === 1 ? '' : 's'} from "${snapshot.frame.name}" (${snapshot.frame.width}×${snapshot.frame.height})\n`);
+    await writeSnapshot(snapshot, out, io);
     if (naming) {
       io.out(`token names: ${naming.named.length}\n${naming.named.map((line) => `  ${line}\n`).join('')}`);
       if (naming.notes.length > 0) io.err(`ui-verify: colors to look at:\n${naming.notes.map((line) => `  ${line}\n`).join('')}`);
     }
     return EXIT.pass;
   } catch (error) {
-    if (error instanceof DesignError) {
-      io.err(`ui-verify: the design does not name the elements:\n${error.problems.map((p) => `  ${p}\n`).join('')}`);
-      return EXIT.fail;
-    }
+    if (error instanceof DesignError) return designFailed(error, io);
     if (error instanceof FigmaError) {
+      io.err(`ui-verify: ${error.message}\n`);
+      return EXIT.couldNotRun;
+    }
+    throw error;
+  }
+}
+
+/**
+ * ui-verify penpot snapshot (--link <url> | --file <id> --page <id> --board <id>) --ids <a,b,c> --out <file>
+ * @param {string[]} args @param {IO} io @param {Deps} deps
+ */
+async function penpotSnapshot(args, io, deps) {
+  const { values } = parseArgs({
+    args,
+    options: {
+      link: { type: 'string' },
+      file: { type: 'string' },
+      page: { type: 'string' },
+      board: { type: 'string' },
+      ids: { type: 'string' },
+      out: { type: 'string' },
+    },
+  });
+  const env = deps.env ?? process.env;
+  /** @param {string} message */
+  const usage = (message) => {
+    io.err(`ui-verify: ${message}\n\n${USAGE}`);
+    return EXIT.couldNotRun;
+  };
+  let api = (env.PENPOT_URL || PENPOT_URL).replace(/\/+$/, '');
+  let { file: fileId, page: pageId, board: boardId } = values;
+  if (values.link) {
+    if (fileId || pageId || boardId) return usage('penpot snapshot takes --link or --file, --page and --board, not both');
+    /** @type {ReturnType<typeof parseLink>} */
+    let link;
+    try {
+      link = parseLink(values.link);
+    } catch {
+      return usage(`--link is not a URL: ${JSON.stringify(values.link)}`);
+    }
+    if (link.boardIds.length !== 1) {
+      io.err(`ui-verify: --link names ${link.boardIds.length} boards; select the one board in Penpot and copy its link again\n`);
+      return EXIT.couldNotRun;
+    }
+    if (!link.fileId || !link.pageId) {
+      io.err('ui-verify: --link has no file-id or page-id; copy the link from Penpot\'s workspace\n');
+      return EXIT.couldNotRun;
+    }
+    ({ api, fileId, pageId } = link);
+    boardId = link.boardIds[0];
+  }
+  const missing = [...(values.link ? [] : [['file', fileId], ['page', pageId], ['board', boardId]]), ['ids', values.ids], ['out', values.out]]
+    .filter(([, v]) => !v).map(([k]) => `--${k}`);
+  if (missing.length > 0) return usage(`penpot snapshot needs ${missing.join(', ')} (or --link for the file, page and board)`);
+  const notIds = /** @type {[string, string][]} */ ([['file', fileId], ['page', pageId], ['board', boardId]]).filter(([, v]) => !isUuid(v));
+  if (notIds.length > 0) {
+    io.err(`ui-verify: Penpot ids are UUIDs: ${notIds.map(([k, v]) => `${k} ${JSON.stringify(v)}`).join(', ')}\n`);
+    return EXIT.couldNotRun;
+  }
+  const ids = idsOf(/** @type {string} */ (values.ids), io);
+  if (!ids) return EXIT.couldNotRun;
+  const ready = { fileId: /** @type {string} */ (fileId), pageId: /** @type {string} */ (pageId), boardId: /** @type {string} */ (boardId) };
+  try {
+    const page = await getPage({ ...ready, token: env.PENPOT_TOKEN, fetch: deps.fetch, api });
+    const snapshot = buildPenpotSnapshot(page, { fileId: ready.fileId, boardId: ready.boardId, ids, fetchedAt: fetchedAt(deps) });
+    await writeSnapshot(snapshot, /** @type {string} */ (values.out), io);
+    return EXIT.pass;
+  } catch (error) {
+    if (error instanceof DesignError) return designFailed(error, io);
+    if (error instanceof PenpotError) {
       io.err(`ui-verify: ${error.message}\n`);
       return EXIT.couldNotRun;
     }

@@ -370,3 +370,121 @@ test('figma image: missing options and unknown options exit 2', async () => {
   assert.match(unknown.err, /--format/);
   assert.equal(unknown.calls.length, 0);
 });
+
+// penpot snapshot, with Penpot replaced by a page written by hand from its source (test/fixtures/penpot/README.md)
+
+const PAGE = readFileSync(new URL('fixtures/penpot/login-desktop.page.json', import.meta.url), 'utf8');
+const PENPOT_SNAPSHOT = JSON.parse(readFileSync(new URL('fixtures/snapshots/penpot-login-desktop.json', import.meta.url), 'utf8'));
+const PENPOT_ERRORS = JSON.parse(readFileSync(new URL('fixtures/penpot/errors.recorded.json', import.meta.url), 'utf8'));
+const FILE_ID = 'f0000000-0000-4000-8000-000000000001';
+const PAGE_ID = 'a0000000-0000-4000-8000-000000001000';
+const BOARD_ID = 'a0000000-0000-4000-8000-000000000001';
+const PENPOT_IDS = ['--ids', 'login-card,login-title,email-field,login-button,footer-links,hero-image,promo-badge,legal-text'];
+const LINK = `https://design.penpot.app/#/workspace?team-id=t&file-id=${FILE_ID}&page-id=${PAGE_ID}&board-id=${BOARD_ID}`;
+
+/**
+ * Runs main() against a fake Penpot.
+ * @param {string[]} argv
+ * @param {{ status?: number, body?: string, headers?: Record<string, string>, token?: string | null, throws?: Error,
+ *   env?: Record<string, string> }} [penpot]
+ */
+async function penpotSnapshot(argv, penpot = {}) {
+  /** @type {{ url: string, init: any }[]} */
+  const calls = [];
+  /** @type {typeof fetch} */
+  const fakeFetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (penpot.throws) throw penpot.throws;
+    return new Response(penpot.body ?? PAGE, { status: penpot.status ?? 200, headers: penpot.headers });
+  };
+  let out = '';
+  let err = '';
+  const code = await main(['penpot', 'snapshot', ...argv], { out: (t) => { out += t; }, err: (t) => { err += t; } }, {
+    fetch: fakeFetch,
+    env: { ...(penpot.token === null ? {} : { PENPOT_TOKEN: penpot.token ?? 'pp_test' }), ...penpot.env },
+    now: NOW,
+  });
+  return { code, out, err, calls };
+}
+
+test('penpot snapshot --link: asks the linked instance for the board with the token and writes the snapshot', async () => {
+  const out = outFile();
+  const r = await penpotSnapshot(['--link', LINK, ...PENPOT_IDS, '--out', out]);
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual(r.calls.map(({ url, init }) => ({ url, method: init.method, headers: init.headers, body: JSON.parse(init.body) })), [{
+    url: 'https://design.penpot.app/api/main/methods/get-page',
+    method: 'POST',
+    headers: { Authorization: 'Token pp_test', Accept: 'application/json', 'Content-Type': 'application/json', 'X-Client': 'ui-verify' },
+    body: { fileId: FILE_ID, pageId: PAGE_ID, objectId: BOARD_ID },
+  }]);
+  assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')), PENPOT_SNAPSHOT);
+  assert.equal(r.out, `wrote ${out}: 8 elements from "Login / Desktop" (1440×900)\n`);
+});
+
+test('penpot snapshot --file --page --board: asks PENPOT_URL, else design.penpot.app', async () => {
+  const ids = ['--file', FILE_ID, '--page', PAGE_ID, '--board', BOARD_ID, ...PENPOT_IDS];
+  const own = await penpotSnapshot([...ids, '--out', outFile()], { env: { PENPOT_URL: 'https://penpot.example.com/' } });
+  assert.equal(own.code, 0, own.err);
+  assert.equal(own.calls[0].url, 'https://penpot.example.com/api/main/methods/get-page');
+  const cloud = await penpotSnapshot([...ids, '--out', outFile()]);
+  assert.equal(cloud.calls[0].url, 'https://design.penpot.app/api/main/methods/get-page');
+});
+
+test('penpot snapshot: a missing layer exits 1 and writes nothing', async () => {
+  const out = outFile();
+  const r = await penpotSnapshot(['--link', LINK, '--ids', 'login-card,signup-link', '--out', out]);
+  assert.equal(r.code, 1);
+  assert.equal(r.err, 'ui-verify: the design does not name the elements:\n  no visible layer in "Login / Desktop" is named with #signup-link\n');
+  assert.equal(existsSync(out), false);
+});
+
+test('penpot snapshot: no token exits 2 without calling Penpot', async () => {
+  const r = await penpotSnapshot(['--link', LINK, ...PENPOT_IDS, '--out', outFile()], { token: null });
+  assert.equal(r.code, 2);
+  assert.match(r.err, /PENPOT_TOKEN is not set/);
+  assert.equal(r.calls.length, 0);
+});
+
+test('penpot snapshot: Penpot\'s errors, a page without the board, and network errors exit 2 with a reason', async () => {
+  const cases = [
+    [PENPOT_ERRORS.badToken, 'Penpot answered 401 (authentication-required: authentication required for this endpoint): the token is missing, invalid or expired; make one in Penpot under Your account > Integrations'],
+    [{ status: 404, body: '{"type":"not-found","code":"object-not-found","hint":"object not found"}' }, 'Penpot answered 404 (object-not-found: object not found): no such file or page, or the token\'s account cannot see it; check the file and page ids'],
+    [{ status: 429, body: '{"type":"rate-limit","code":"request-blocked"}', headers: { 'retry-after': '60' } }, 'Penpot answered 429 (request-blocked): rate limited; retry after 60 seconds'],
+    [{ status: 502, body: '' }, 'Penpot answered 502'],
+    [{ body: '<html>' }, 'Penpot answered with something that is not JSON'],
+    [{ body: '{"objects":{}}' }, `the page has no board ${BOARD_ID}; check the page and board ids`],
+    [{ throws: new TypeError('fetch failed') }, 'could not reach Penpot at https://design.penpot.app: fetch failed'],
+  ];
+  for (const [penpot, message] of cases) {
+    const out = outFile();
+    const r = await penpotSnapshot(['--link', LINK, ...PENPOT_IDS, '--out', out], /** @type {any} */ (penpot));
+    assert.equal(r.code, 2, String(message));
+    assert.equal(r.err, `ui-verify: ${message}\n`);
+    assert.equal(existsSync(out), false);
+  }
+});
+
+test('penpot snapshot: a link without one board, ids that are no UUIDs and missing options exit 2 before asking', async () => {
+  const cases = [
+    [['--link', LINK.replace(/&board-id=.*/, ''), ...PENPOT_IDS, '--out', 'x.json'], /--link names 0 boards; select the one board/],
+    [['--link', `${LINK}&board-id=${BOARD_ID.replace(/1$/, '2')}`, ...PENPOT_IDS, '--out', 'x.json'], /--link names 2 boards/],
+    [['--link', `https://design.penpot.app/#/workspace?board-id=${BOARD_ID}`, ...PENPOT_IDS, '--out', 'x.json'], /--link has no file-id or page-id/],
+    [['--link', 'nope', ...PENPOT_IDS, '--out', 'x.json'], /--link is not a URL: "nope"/],
+    [['--link', LINK, '--file', FILE_ID, ...PENPOT_IDS, '--out', 'x.json'], /takes --link or --file, --page and --board, not both/],
+    [['--file', 'AbC123', '--page', PAGE_ID, '--board', '1:2', ...PENPOT_IDS, '--out', 'x.json'], /Penpot ids are UUIDs: file "AbC123", board "1:2"/],
+    [['--file', FILE_ID, '--ids', 'a'], /penpot snapshot needs --page, --board, --out \(or --link/],
+    [['--link', LINK, '--ids', '#a', '--out', 'x.json'], /an id holds whitespace or #: #a/],
+  ];
+  for (const [argv, message] of cases) {
+    const r = await penpotSnapshot(/** @type {string[]} */ (argv));
+    assert.equal(r.code, 2, String(message));
+    assert.match(r.err, /** @type {RegExp} */ (message));
+    assert.equal(r.calls.length, 0);
+  }
+});
+
+test('penpot: an unknown subcommand exits 2', () => {
+  const r = run('penpot', 'image');
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /unknown command "penpot image"/);
+});

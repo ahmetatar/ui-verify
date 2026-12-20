@@ -14,6 +14,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `penpot snapshot (--link <url> | --file <id> --page <id> --board <id>) --ids <a,b,c> --out <file>` writes the snapshot
+  of a Penpot board (`PENPOT_TOKEN`, `PENPOT_URL` for a self-hosted instance), in the same format as `figma snapshot`.
+  Layers are named with the same `#<id>` markers; colors carry the names of the Penpot tokens applied to them.
 - `figma image --file <key> --node <id> [--scale <n>] --out <png>` writes Figma's render of a node, a PNG of its own
   box, to look at beside the page; it is never a pass or fail.
 
