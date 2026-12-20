@@ -56,3 +56,69 @@ tolerance of 3px.
 | Forgot password? | 400 14px Inter | 119 | 118.36 | -0.64 |
 | Sign up | 400 14px Inter | 50 | 50.02 | 0.02 |
 | NEW | 700 12px Inter | 29 | 28.89 | -0.11 |
+
+## By provider
+
+What each design tool's reading (`figma snapshot`, `penpot snapshot`) was tried on, and with what result.
+
+### Figma
+
+| Tried on | Result |
+|---|---|
+| The recorded frame "Login / Desktop" (test/fixtures/figma/login-desktop.recorded.nodes.json, 8 elements), which benchmark/login.html builds | 29 of 29 cases as expected; 1 box value off at tolerance 0 (the tables above) |
+
+Not tried: other Figma files. A GRID auto layout is read from Figma's REST spec only; no file with one was recorded.
+
+### Penpot
+
+| Tried on | Result |
+|---|---|
+| The recorded board "Login / Desktop" (test/fixtures/penpot/login-desktop.recorded.page.json, 8 elements), drawn for the tests | the snapshot read from it is the one it was drawn to give |
+| The recorded board "Grid / Desktop" (test/fixtures/penpot/grid.recorded.page.json, 6 elements), drawn for the tests | the snapshot read from it is the one it was drawn to give |
+| Penpot's own CSS export of "Grid / Desktop" (test/fixtures/pages/penpot-grid.html), against that snapshot at tolerance 0 | 44 values compared, none off |
+| 4 of Penpot's own templates (60 pages, 438 boards, 24517 visible shapes), each shape read as an element | 0 crashes, 0 invalid snapshots |
+
+The templates, cloned from Penpot's catalogue (clone-template) and measured 2026-12-20 on Penpot 2.20.1 by
+benchmark/penpot/compare.js, every value compared with what Penpot's own CSS export (generateStyle) writes for the
+same shape:
+
+| Template | Pages | Boards | Shapes |
+|---|---|---|---|
+| Flex Layout Playground v2.0 | 13 | 59 | 5589 |
+| Black-&-White-Mobile-Templates | 3 | 14 | 956 |
+| Pencil \| Penpot Design System | 41 | 345 | 16223 |
+| Plants-app | 3 | 20 | 1749 |
+
+| Value | Compared | Same as Penpot's CSS |
+|---|---|---|
+| fill | 13160 | 13160 |
+| radius | 13516 | 13516 |
+| layout.padding | 7435 | 7435 |
+| layout.mode | 7435 | 7435 |
+| layout.gap | 3656 | 3656 |
+| box.width | 13531 | 13531 |
+| box.height | 13426 | 13426 |
+| text.fontFamily | 3968 | 3968 |
+| text.fontSize | 3968 | 3968 |
+| text.fontWeight | 3968 | 3968 |
+| text.lineHeight | 3968 | 3968 |
+| text.color | 3919 | 3919 |
+| radius (CSS with r3 and r4 swapped) | 369 | 369 |
+| layout.crossGap | 21 | 21 |
+
+- radius (CSS with r3 and r4 swapped): Penpot's CSS export writes r3 as the bottom-left corner and r4 as the
+  bottom-right; Penpot draws r3 at the bottom right (attrs.cljs), as the provider reads it.
+- Not compared: fills Penpot's CSS draws as SVG (paths, ellipses, shapes with strokes), sizes of turned shapes,
+  text in mixed styles. A simple padding in these files always stores the same p3 and p4 as p1 and p2, so they
+  cannot tell which the provider reads. No template has a grid layout with shapes in it: grids are tried on
+  "Grid / Desktop" only.
+
+| Left unsupported (cannot be compared) | Shapes |
+|---|---|
+| fill: gradient fill | 434 |
+| fill: image fill | 153 |
+| text: mixed text styles | 77 |
+| text.color: 2 visible fills | 25 |
+| text.color: gradient fill | 11 |
+| fill: 2 visible fills | 8 |
+| fill: 3 visible fills | 3 |

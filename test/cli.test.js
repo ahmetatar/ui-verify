@@ -380,7 +380,7 @@ const FILE_ID = 'f0000000-0000-4000-8000-000000000001';
 const PAGE_ID = 'a0000000-0000-4000-8000-000000001000';
 const BOARD_ID = 'a0000000-0000-4000-8000-000000000001';
 const PENPOT_IDS = ['--ids', 'login-card,login-title,email-field,login-button,footer-links,hero-image,promo-badge,legal-text'];
-const LINK = `https://design.penpot.app/#/workspace?team-id=t&file-id=${FILE_ID}&page-id=${PAGE_ID}&board-id=${BOARD_ID}`;
+const LINK = `https://design.penpot.app/?screen=workspace&team-id=t&file-id=${FILE_ID}&page-id=${PAGE_ID}&board-id=${BOARD_ID}`;
 
 /**
  * Runs main() against a fake Penpot.
@@ -448,11 +448,13 @@ test('penpot snapshot: no token exits 2 without calling Penpot', async () => {
 test('penpot snapshot: Penpot\'s errors, a page without the board, and network errors exit 2 with a reason', async () => {
   const cases = [
     [PENPOT_ERRORS.badToken, 'Penpot answered 401 (authentication-required: authentication required for this endpoint): the token is missing, invalid or expired; make one in Penpot under Your account > Integrations'],
-    [{ status: 404, body: '{"type":"not-found","code":"object-not-found","hint":"object not found"}' }, 'Penpot answered 404 (object-not-found: object not found): no such file or page, or the token\'s account cannot see it; check the file and page ids'],
+    [PENPOT_ERRORS.unknownFile, 'Penpot answered 404 (object-not-found: database object not found): no such file, or the token\'s account cannot see it; check the file id'],
+    [PENPOT_ERRORS.malformedId, 'Penpot answered 400 (params-validation: invalid params for get-page (file-id)): check the file, page and board ids'],
+    [PENPOT_ERRORS.unknownPage, `the page has no board ${BOARD_ID}; check the page and board ids`],
+    [PENPOT_ERRORS.unknownBoard, `the page has no board ${BOARD_ID}; check the page and board ids`],
     [{ status: 429, body: '{"type":"rate-limit","code":"request-blocked"}', headers: { 'retry-after': '60' } }, 'Penpot answered 429 (request-blocked): rate limited; retry after 60 seconds'],
     [{ status: 502, body: '' }, 'Penpot answered 502'],
     [{ body: '<html>' }, 'Penpot answered with something that is not JSON'],
-    [{ body: '{"objects":{}}' }, `the page has no board ${BOARD_ID}; check the page and board ids`],
     [{ throws: new TypeError('fetch failed') }, 'could not reach Penpot at https://design.penpot.app: fetch failed'],
   ];
   for (const [penpot, message] of cases) {
@@ -468,7 +470,7 @@ test('penpot snapshot: a link without one board, ids that are no UUIDs and missi
   const cases = [
     [['--link', LINK.replace(/&board-id=.*/, ''), ...PENPOT_IDS, '--out', 'x.json'], /--link names 0 boards; select the one board/],
     [['--link', `${LINK}&board-id=${BOARD_ID.replace(/1$/, '2')}`, ...PENPOT_IDS, '--out', 'x.json'], /--link names 2 boards/],
-    [['--link', `https://design.penpot.app/#/workspace?board-id=${BOARD_ID}`, ...PENPOT_IDS, '--out', 'x.json'], /--link has no file-id or page-id/],
+    [['--link', `https://design.penpot.app/?screen=workspace&board-id=${BOARD_ID}`, ...PENPOT_IDS, '--out', 'x.json'], /--link has no file-id or page-id/],
     [['--link', 'nope', ...PENPOT_IDS, '--out', 'x.json'], /--link is not a URL: "nope"/],
     [['--link', LINK, '--file', FILE_ID, ...PENPOT_IDS, '--out', 'x.json'], /takes --link or --file, --page and --board, not both/],
     [['--file', 'AbC123', '--page', PAGE_ID, '--board', '1:2', ...PENPOT_IDS, '--out', 'x.json'], /Penpot ids are UUIDs: file "AbC123", board "1:2"/],

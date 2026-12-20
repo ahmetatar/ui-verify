@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { checkLayout, DEFAULT_TOLERANCE, expectLayout } from '../src/index.js';
-import { covers, runs } from '../src/layout.js';
+import { covers, distinct, runs, tracks } from '../src/layout.js';
 import { LOGIN_HTML, useBrowser } from './browser.js';
 import { fixture } from './helpers.js';
 
@@ -238,6 +239,59 @@ test('layout.direction: read from where the children sit, whatever CSS lays them
   assert.deepEqual(await findings('nav a + a { position: absolute; }', { ...only, only: ['footer-links'] }), ['inconclusive footer-links layout.direction: fewer than two laid-out children to read it from']);
   // An element with one laid-out child in the design has no gap, so no direction to check (the button and its label).
   assert.deepEqual(await findings('', { ...only, only: ['login-button'] }, { script: "document.querySelector('button').innerHTML = '<i>→</i><span>Sign in</span>'; document.querySelector('button').style.flexDirection = 'column'" }), []);
+});
+
+test('layout of a grid: tracks counted on a CSS grid, else from where the children start; column and row gaps', async () => {
+  // The footer as a design's grid of two columns and one row.
+  const snapshot = structuredClone(SNAPSHOT);
+  snapshot.elements['footer-links'].layout = { mode: 'GRID', columns: 2, rows: 1, columnGap: 8, padding: [0, 0, 0, 0] };
+  const grid = async (/** @type {string} */ css) => {
+    const page = await browser.page(css);
+    try {
+      const result = await checkLayout(page, snapshot, { checks: ['layout'], only: ['footer-links'] });
+      return [result.checked, ...result.findings.map((f) => `${f.status} ${f.message}`)];
+    } finally {
+      await page.close();
+    }
+  };
+  const asGrid = 'nav { display: grid; grid-template-columns: auto auto; column-gap: 8px; }';
+  // padding, column gap, columns, rows
+  assert.deepEqual(await grid(asGrid), [4]);
+  assert.deepEqual(await grid(`${asGrid} nav { grid-template-columns: [start] minmax(0px, 1fr) [mid] 1fr [end]; }`), [4]);
+  assert.deepEqual(await grid(`${asGrid} nav { grid-template-columns: auto auto auto; }`), [4, 'fail footer-links layout.columns: 3, expected 2']);
+  assert.deepEqual(await grid(`${asGrid} nav { column-gap: 12px; }`), [4, 'fail footer-links layout.columnGap: 12, expected 8']);
+  // An implicit row is a track too.
+  assert.deepEqual(await grid(`${asGrid} nav { grid-template-columns: auto; }`), [4, 'fail footer-links layout.columns: 1, expected 2', 'fail footer-links layout.rows: 2, expected 1']);
+  // Not a grid: the page's flex row starts its two links at two x and one y.
+  assert.deepEqual(await grid('nav { column-gap: 8px; }'), [4]);
+  // Stacked, they start at one x (fewer than the tracks: may be empty columns) and two y (more than the one row).
+  assert.deepEqual(await grid('nav { flex-direction: column; height: auto; column-gap: 8px; }'), [3,
+    'inconclusive footer-links layout.columns: not a CSS grid, and its children start at 1 column position; the design has 2 tracks, some may be empty',
+    'fail footer-links layout.rows: not a CSS grid, and its children start at 2 row positions, expected 1']);
+});
+
+test('Penpot\'s own CSS export of a grid board matches the snapshot read from that board', async () => {
+  // fixtures/pages/penpot-grid.html is what Penpot itself generates for the board: CSS grids with fr, fixed and
+  // spread tracks. The snapshot is read from the same board's data, so the two meet only if both read it alike.
+  const html = readFileSync(new URL('fixtures/pages/penpot-grid.html', import.meta.url), 'utf8');
+  const page = await browser.page('', { width: 800, html });
+  try {
+    const result = await checkLayout(page, fixture('snapshots/penpot-grid.recorded.json'), { tolerance: 0, frame: 'grid-board' });
+    assert.deepEqual(result.findings.map((f) => `${f.status} ${f.message}`), []);
+    // box sides, fill, radius, then the layout: gallery padding, two gaps, columns, rows; spread padding, columns, rows
+    assert.equal(result.checked, (6 + 5) + (6 + 3) + 4 * 6);
+  } finally {
+    await page.close();
+  }
+});
+
+test('tracks and distinct: a grid\'s track count, positions within 1/64 px as one', () => {
+  assert.equal(tracks('grid', '100px 100px'), 2);
+  assert.equal(tracks('inline-grid', '[a b] 10px [c] minmax(0px, 1fr) [d]'), 2);
+  assert.equal(tracks('grid', 'none'), null);
+  assert.equal(tracks('flex', '100px'), null);
+  assert.equal(distinct([0, 0.01, 10, 10, 20]), 3);
+  assert.equal(distinct([]), 0);
 });
 
 test('runs: neighbours side by side, stacked, or neither', () => {

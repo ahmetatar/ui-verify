@@ -1,0 +1,118 @@
+{
+  "version": 2,
+  "source": {
+    "provider": "penpot",
+    "file": "250bbed6-231d-8173-8009-1fe4d97fb123",
+    "node": "5a3fc5a9-7674-8034-8009-1fec67415b55",
+    "fetchedAt": "2026-12-20T09:00:00Z"
+  },
+  "frame": {
+    "name": "Grid / Desktop",
+    "width": 800,
+    "height": 640
+  },
+  "elements": {
+    "gallery": {
+      "nodeId": "5a3fc5a9-7674-8034-8009-1fec675d449e",
+      "box": {
+        "x": 40,
+        "y": 40,
+        "width": 720,
+        "height": 420
+      },
+      "fill": {
+        "value": "#FFFFFF"
+      },
+      "radius": 0,
+      "layout": {
+        "mode": "GRID",
+        "columns": 3,
+        "rows": 2,
+        "padding": [
+          24,
+          20,
+          16,
+          8
+        ],
+        "columnGap": 16,
+        "rowGap": 12
+      }
+    },
+    "spread": {
+      "nodeId": "5a3fc5a9-7674-8034-8009-1fec676e6324",
+      "box": {
+        "x": 40,
+        "y": 500,
+        "width": 400,
+        "height": 80
+      },
+      "fill": {
+        "value": "#FFFFFF"
+      },
+      "radius": 0,
+      "layout": {
+        "mode": "GRID",
+        "columns": 2,
+        "rows": 1,
+        "padding": [
+          20,
+          20,
+          20,
+          20
+        ]
+      }
+    },
+    "tile-a": {
+      "nodeId": "5a3fc5a9-7674-8034-8009-1fec6766e38f",
+      "box": {
+        "x": 48,
+        "y": 64,
+        "width": 100,
+        "height": 100
+      },
+      "fill": {
+        "value": "#EF4444"
+      },
+      "radius": 0
+    },
+    "tile-b": {
+      "nodeId": "5a3fc5a9-7674-8034-8009-1fec67699123",
+      "box": {
+        "x": 314,
+        "y": 64,
+        "width": 100,
+        "height": 100
+      },
+      "fill": {
+        "value": "#3B82F6"
+      },
+      "radius": 0
+    },
+    "tile-c": {
+      "nodeId": "5a3fc5a9-7674-8034-8009-1fec676b22af",
+      "box": {
+        "x": 48,
+        "y": 196,
+        "width": 100,
+        "height": 100
+      },
+      "fill": {
+        "value": "#10B981"
+      },
+      "radius": 0
+    },
+    "tile-d": {
+      "nodeId": "5a3fc5a9-7674-8034-8009-1fec676cddee",
+      "box": {
+        "x": 490,
+        "y": 196,
+        "width": 100,
+        "height": 100
+      },
+      "fill": {
+        "value": "#F59E0B"
+      },
+      "radius": 0
+    }
+  }
+}

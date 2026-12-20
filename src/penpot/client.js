@@ -19,7 +19,7 @@ const HINTS = {
   400: 'check the file, page and board ids',
   401: 'the token is missing, invalid or expired; make one in Penpot under Your account > Integrations',
   403: 'the token cannot open this file',
-  404: 'no such file or page, or the token\'s account cannot see it; check the file and page ids',
+  404: 'no such file, or the token\'s account cannot see it; check the file id',
 };
 
 const NO_TOKEN = 'PENPOT_TOKEN is not set: make a personal access token in Penpot under Your account > Integrations';
@@ -31,7 +31,8 @@ export const isUuid = (id) => UUID.test(id);
 
 /**
  * The ids in a link Penpot's "Copy link" gives for a selected board:
- * `https://design.penpot.app/#/workspace?team-id=…&file-id=…&page-id=…&board-id=…`.
+ * `https://design.penpot.app/?screen=workspace&team-id=…&file-id=…&page-id=…&board-id=…` (Penpot 2.20; recorded
+ * 2026-12-20). Older versions put the same parameters after the hash: `…/#/workspace?file-id=…`.
  * @param {string} link
  * @returns {{ api: string, fileId?: string, pageId?: string, boardIds: string[] }} api: the instance the link is on
  * @throws {TypeError} when the link is not a URL
@@ -39,12 +40,14 @@ export const isUuid = (id) => UUID.test(id);
 export function parseLink(link) {
   const url = new URL(link);
   const hash = url.hash.replace(/^#/, '');
-  const query = new URLSearchParams(hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '');
+  const hashQuery = new URLSearchParams(hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '');
+  /** @param {string} key */
+  const all = (key) => [...url.searchParams.getAll(key), ...hashQuery.getAll(key)];
   return {
     api: `${url.origin}${url.pathname.replace(/\/+$/, '')}`,
-    fileId: query.get('file-id') ?? undefined,
-    pageId: query.get('page-id') ?? undefined,
-    boardIds: query.getAll('board-id').flatMap((v) => v.split(',')).filter(Boolean),
+    fileId: all('file-id')[0],
+    pageId: all('page-id')[0],
+    boardIds: all('board-id').flatMap((v) => v.split(',')).filter(Boolean),
   };
 }
 

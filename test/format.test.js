@@ -104,7 +104,14 @@ test('text', () => {
 
 test('layout', () => {
   const layout = (/** @type {(l: any) => void} */ edit) => errorsAfter((s) => edit(s.elements['login-button'].layout));
-  assert.deepEqual(layout((l) => { l.mode = 'GRID'; }), [`${BTN}.layout.mode: must be HORIZONTAL or VERTICAL`]);
+  assert.deepEqual(layout((l) => { l.mode = 'WRAP'; }), [`${BTN}.layout.mode: must be HORIZONTAL, VERTICAL or GRID`]);
+  // A grid has its tracks and its own gaps, not a flex layout's.
+  const grid = (/** @type {object} */ g) => layout((l) => { for (const k of Object.keys(l)) delete l[k]; Object.assign(l, { mode: 'GRID', columns: 2, rows: 1, padding: [0, 0, 0, 0] }, g); });
+  assert.deepEqual(grid({}), []);
+  assert.deepEqual(grid({ columnGap: 8, rowGap: 0 }), []);
+  assert.deepEqual(grid({ columns: 0, rows: 1.5 }), [`${BTN}.layout.columns: must be a whole number from 1`, `${BTN}.layout.rows: must be a whole number from 1`]);
+  assert.deepEqual(grid({ gap: 8 }).length, 1);
+  assert.deepEqual(grid({ rowGap: -1 }), [`${BTN}.layout.rowGap: must be 0 or more`]);
   assert.deepEqual(layout((l) => { l.padding = [1, 2]; }), [`${BTN}.layout.padding: must be an array of 4 numbers`]);
   assert.deepEqual(layout((l) => { l.gap = -2; }), [`${BTN}.layout.gap: must be 0 or more`]);
   assert.deepEqual(layout((l) => { delete l.gap; l.crossGap = 4; }), []);

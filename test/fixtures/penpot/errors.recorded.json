@@ -6,5 +6,21 @@
   "badToken": {
     "status": 401,
     "body": "{\"type\":\"authentication\",\"code\":\"authentication-required\",\"hint\":\"authentication required for this endpoint\"}"
+  },
+  "unknownFile": {
+    "status": 404,
+    "body": "{\"type\":\"not-found\",\"code\":\"object-not-found\",\"hint\":\"database object not found\"}"
+  },
+  "unknownPage": {
+    "status": 200,
+    "body": "{\"objects\":{}}"
+  },
+  "unknownBoard": {
+    "status": 200,
+    "body": "{\"objects\":{},\"id\":\"250bbed6-231d-8173-8009-1fe4d97fb124\",\"name\":\"Page 1\"}"
+  },
+  "malformedId": {
+    "status": 400,
+    "body": "{\"type\":\"validation\",\"code\":\"params-validation\",\"hint\":\"invalid params for get-page (file-id)\"}"
   }
 }

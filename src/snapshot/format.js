@@ -12,7 +12,11 @@
  * @typedef {{ fontFamily: string, fontSize: number, fontWeight: number, lineHeight: number | 'normal',
  *   color?: Color | Unsupported }} Text
  * @typedef {{ mode: 'HORIZONTAL' | 'VERTICAL', gap?: number, crossGap?: number,
- *   padding: [number, number, number, number] }} Layout padding top, right, bottom, left
+ *   padding: [number, number, number, number] }} FlexLayout padding top, right, bottom, left
+ * @typedef {{ mode: 'GRID', columns: number, rows: number, columnGap?: number, rowGap?: number,
+ *   padding: [number, number, number, number] }} GridLayout columns, rows: how many tracks the grid has. A gap is
+ *   recorded only where two tracks meet and the design does not spread them
+ * @typedef {FlexLayout | GridLayout} Layout
  * @typedef {{ nodeId: string, box: Box | Unsupported, fill?: Color | Unsupported, radius?: Radius | Unsupported,
  *   text?: Text | Unsupported, layout?: Layout | Unsupported, backdrop?: Color }} Element backdrop: with no fill, the
  *   color seen behind the element in the design
@@ -131,8 +135,18 @@ export function validateSnapshot(value) {
 
   /** @param {string} path @param {unknown} v */
   const layout = (path, v) => {
+    if (isObject(v) && v.mode === 'GRID') {
+      if (!shape(path, v, ['mode', 'columns', 'rows', 'padding'], ['columnGap', 'rowGap'])) return;
+      for (const key of ['columns', 'rows']) {
+        if (!Number.isInteger(v[key]) || /** @type {number} */ (v[key]) < 1) fail(`${path}.${key}`, 'must be a whole number from 1');
+      }
+      if ('columnGap' in v) number(`${path}.columnGap`, v.columnGap, 0);
+      if ('rowGap' in v) number(`${path}.rowGap`, v.rowGap, 0);
+      four(`${path}.padding`, v.padding);
+      return;
+    }
     if (!shape(path, v, ['mode', 'padding'], ['gap', 'crossGap'])) return;
-    if (v.mode !== 'HORIZONTAL' && v.mode !== 'VERTICAL') fail(`${path}.mode`, 'must be HORIZONTAL or VERTICAL');
+    if (v.mode !== 'HORIZONTAL' && v.mode !== 'VERTICAL') fail(`${path}.mode`, 'must be HORIZONTAL, VERTICAL or GRID');
     if ('gap' in v) number(`${path}.gap`, v.gap, 0);
     if ('crossGap' in v) number(`${path}.crossGap`, v.crossGap, 0);
     four(`${path}.padding`, v.padding);

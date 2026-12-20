@@ -103,7 +103,7 @@ Figma's own `{ fileKey, nodeId, fileVersion, fetchedAt }`; it is still valid, ne
 - What a node does not have is left out (a text node has no `layout`); the comparison checks only what the snapshot
   holds, and the test can narrow it (`checks: ['box', 'fill']`).
 - What a node has but CSS cannot be compared with is recorded as `{ "unsupported": "<reason>" }` (an image or
-  gradient fill, several visible fills, mixed text styles, a grid layout). A check that meets it is inconclusive, so
+  gradient fill, several visible fills, mixed text styles). A check that meets it is inconclusive, so
   the test either narrows its checks or the design changes; it is never skipped silently.
 - `fill` is the one visible solid paint, its opacity folded into the hex alpha (`#RRGGBBAA`); none when the node
   paints nothing (a text layer's paint is its `text.color`).
@@ -119,6 +119,11 @@ Figma's own `{ fileKey, nodeId, fileVersion, fetchedAt }`; it is still valid, ne
   `WIDTH_AND_HEIGHT`), so the height is not compared.
 - `layout` gives `gap` (and `crossGap` when the layout wraps) only between two or more laid-out children: with one,
   any gap draws the same. No `gap` for `SPACE_BETWEEN` either (the gap follows the width).
+- A grid layout is `{ "mode": "GRID", "columns", "rows", "columnGap", "rowGap", "padding" }`: how many tracks it has,
+  and a gap only where two tracks meet and the design does not spread them (CSS's `column-gap` and `row-gap`). The
+  track sizes are not recorded; the children's boxes show where the tracks fall. Figma's `GRID` auto layout gives
+  `gridColumnCount`, `gridRowCount`, `gridColumnGap`, `gridRowGap` (its REST spec at af027cd; no file with one
+  recorded yet).
 - `figma snapshot` exits 0 when written, 1 when the design does not name the elements (a missing or doubled id), 2
   when it could not run (no `FIGMA_TOKEN`, a node id the file lacks, Figma unreachable or answering an error, with
   Figma's own reason).
@@ -127,16 +132,17 @@ Figma's own `{ fileKey, nodeId, fileVersion, fetchedAt }`; it is still valid, ne
 
 `ui-verify penpot snapshot` reads one board with Penpot's RPC API and a personal access token (`PENPOT_TOKEN`, made
 under Your account > Integrations; header `Authorization: Token <token>`). Read from Penpot's source
-(github.com/penpot/penpot at 366d8de, 2026-12-18) and its docs; checked against design.penpot.app only as far as an
-unauthenticated call goes (2026-12-20: `401 {"type":"authentication","code":"authentication-required",…}`):
+(github.com/penpot/penpot at 366d8de, 2026-12-18) and its docs, then run against design.penpot.app (Penpot 2.20.1,
+2026-12-20) on a board drawn for the test (`test/fixtures/penpot/`): every value in its snapshot is the design's own.
 
 - **Call.** `POST <instance>/api/main/methods/get-page` with `{ "fileId", "pageId", "objectId": <board> }` and
   `Accept: application/json`: the page with only the board and its subtree in `objects`, keys in camelCase.
   `/api/main/methods` is the path since Penpot 2.12 (the older `/api/rpc/command` still answers). `X-Client` is sent
   because an instance may require one (the `client-header-check` flag). Errors come as `{ type, code, hint }`; a rate
   limit sends `Retry-After` in seconds.
-- **Ids.** "Copy link" with a board selected gives `…/#/workspace?team-id=…&file-id=…&page-id=…&board-id=…`;
-  `--link` takes it whole (the instance is its origin). Without it, `--file`, `--page`, `--board` (UUIDs) and
+- **Ids.** "Copy link" with a board selected gives `https://design.penpot.app/?screen=workspace&team-id=…&file-id=…&page-id=…&board-id=…`
+  (recorded; older versions put the same after `#/workspace?`, which is read too); `--link` takes it whole (the
+  instance is its origin). Without it, `--file`, `--page`, `--board` (UUIDs) and
   `PENPOT_URL` (default `https://design.penpot.app`).
 - **Mapping** onto the format, each from the code that draws or lays out the shape:
   - box: around the shape's four `points` (a rotated shape gets the box it covers), relative to the board's.
@@ -152,16 +158,28 @@ unauthenticated call goes (2026-12-20: `401 {"type":"authentication","code":"aut
   - layout: `layout: "flex"`; `layoutFlexDir` row or column (reversed too); `layoutPadding` p1–p4, a `simple` padding
     giving p1 to top and bottom and p2 to the sides; as in CSS, a row's `gap` is `columnGap` and its `crossGap` (when
     `layoutWrapType` is `wrap`) `rowGap`, the other way round for a column; no `gap` under `space-between`. Children
-    that are hidden or `layoutItemAbsolute` are not laid out. A grid layout is unsupported.
-  - backdrop: the Figma rule on Penpot's terms. Penpot draws a shape's `shapes` in order (the last on top), except a
-    board with a layout, which sorts by `layoutItemZIndex` and draws its first child on top unless the flex direction
-    is reversed. A board clips its children unless `showContent`. A shape's area is Penpot's own render bounds
+    that are hidden or `layoutItemAbsolute` are not laid out. `layout: "grid"`: the counts of `layoutGridColumns` and
+    `layoutGridRows`, `layoutGap`'s `columnGap` and `rowGap`; `layoutJustifyContent` spreads the columns and
+    `layoutAlignContent` the rows (layout_data.cljc), so `space-between`, `-around` or `-evenly` gives that axis no gap.
+    Recorded on a board drawn for it (flex, fixed and spread tracks): its tiles sit where CSS grid puts them, and
+    Penpot's own CSS export of the board passes the snapshot read from it.
+  - font weight: older files write `"bold"` or `"normal"`, which Penpot hands to CSS as is: 700 and 400.
+  - backdrop: the Figma rule on Penpot's terms. Penpot draws a shape's `shapes` in order (the last on top; seen on
+    the recorded board: "bring to front" moves a shape to the end), except a board with a layout, which sorts by
+    `layoutItemZIndex` and draws its first child on top unless the flex direction is reversed. A flex layout lists its
+    children last-in-flow first (recorded). A board clips its children unless `showContent`. A shape's area is Penpot's own render bounds
     (`calculate-base-bounds`: shadows, layer blur and the stroke margin). Opacity, a blend mode other than `normal`, a
     masked group, rotation, a flip, a visible stroke, shadow or blur rule a color out.
 - Exit codes as `figma snapshot`: 0 written, 1 the design does not name the elements, 2 could not run (no token, a
   link without one board, ids that are no UUIDs, Penpot's error with its code and hint, a page without the board).
-- Not recorded yet: no token for a Penpot account was at hand, so the tests run on a page written by hand from the
-  schema (`test/fixtures/penpot/`). A recording from a real board is the next step (see "Open").
+  Recorded answers: a file that does not exist is 404 `object-not-found`; a page the file lacks, or a board the page
+  lacks, is 200 with empty `objects`; a malformed id is 400 `params-validation`.
+- What the recording showed that the schema leaves open: a `simple` padding still stores all four of p1–p4; font
+  attributes and the line height are on both the paragraph and its spans; `positionData` (the renderer's text layout)
+  holds other line heights and is not read; `flipX`/`flipY` are `null` when unset.
+- Tried on four of Penpot's own templates (24517 shapes) against Penpot's own CSS export (generateStyle): every value
+  compared is the same (benchmark/RESULTS.md, "By provider"). Penpot's CSS export writes r3 as the bottom-left corner;
+  Penpot draws it at the bottom right, as the provider reads it.
 
 ## The checks
 
@@ -174,7 +192,7 @@ width. For each element in the snapshot (or `options.only`), finds `[data-testid
 | `fill`, `text.color` | computed `background-color` (inconclusive under a `background-image`), `color` (an empty field: its `::placeholder` color) | value, exact; no `fill`: transparent |
 | `radius` | computed `border-*-radius` | exact |
 | `text` | computed `font-family` (first family in the list), `font-size`, `font-weight`, `line-height` | exact |
-| `layout` | computed `padding`; `column-gap` for a row, `row-gap` for a column (the other one for `crossGap`); the direction, from where the laid-out children sit | exact |
+| `layout` | computed `padding`; `column-gap` for a row, `row-gap` for a column (the other one for `crossGap`); the direction, from where the laid-out children sit. A grid: `column-gap`, `row-gap`, and its tracks | exact |
 
 - `box` is relative to the page by default. A page whose layout is centered at a max width sits at an offset from the
   frame at any other width; such a test passes `options.frame` (the test id of the container that matches the frame).
@@ -199,6 +217,9 @@ width. For each element in the snapshot (or `options.only`), finds `[data-testid
   from the boxes of the element's rendered children in the flow, whatever CSS lays them out (flex, grid, block):
   neighbours side by side run in a row, stacked ones in a column. The other direction fails; fewer than two children,
   or both directions in a layout that does not wrap, is inconclusive.
+- A grid's `columns` and `rows` are counted from the computed `grid-template-columns` and `-rows`, which list every
+  track, implicit ones too. A page that lays the grid out otherwise (flex wrap) shows its tracks where its children
+  start: more starting positions than the design's tracks fails, fewer is inconclusive (some tracks may be empty).
 - A pass needs something compared: an empty `options.only` or `options.checks` is the test's mistake (a TypeError), and
   options that leave no value the snapshot holds are inconclusive.
 - `options.checks` narrows every element, `options.skip: { id: ['fill'] }` one element: what the snapshot marks
@@ -339,10 +360,9 @@ colors yet.
 2. **acproof-design's tokens.** Its tokens.json gives a color per mode (`{ "light": …, "dark": … }`), which `--tokens`
    refuses (exit 2). Not decided: a mode option in ui-verify (`--mode light`), or acproof-design also writing plain
    W3C tokens.
-3. **Penpot against a real board.** `penpot snapshot` has run only on a hand-written page: record `get-page` for a
-   board drawn like the Figma test frame (needs a `PENPOT_TOKEN`), compare it with the hand-written one, and check what
-   the JSON really writes for fills, text content and the layout fields. No `penpot image` yet (Penpot renders through
-   its exporter service, a separate decision).
+3. **Penpot.** `penpot snapshot` ran on a board drawn through the plugin API, not by hand in the editor: a board a
+   designer draws may carry fields the script did not set (grid layouts, older files with `rx`, flipped shapes). No
+   `penpot image` yet (Penpot renders through its exporter service, a separate decision).
 4. **Phase 6.** `figma image` is done but has never run against real Figma (the 429 above). A pixel-diff PNG, iOS,
    Android, a vision model as evaluator advice: each its own decision, none started.
 

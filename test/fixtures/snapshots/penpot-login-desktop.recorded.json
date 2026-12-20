@@ -1,0 +1,203 @@
+{
+  "version": 2,
+  "source": {
+    "provider": "penpot",
+    "file": "250bbed6-231d-8173-8009-1fe4d97fb123",
+    "node": "09d22670-2fa9-804b-8009-1fe73fb13c09",
+    "fetchedAt": "2026-12-20T09:00:00Z"
+  },
+  "frame": {
+    "name": "Login / Desktop",
+    "width": 1440,
+    "height": 900
+  },
+  "elements": {
+    "login-card": {
+      "nodeId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "box": {
+        "x": 520,
+        "y": 200,
+        "width": 400,
+        "height": 520
+      },
+      "fill": {
+        "value": "#FFFFFF"
+      },
+      "radius": 16,
+      "layout": {
+        "mode": "VERTICAL",
+        "padding": [
+          32,
+          32,
+          32,
+          32
+        ],
+        "gap": 24
+      }
+    },
+    "login-title": {
+      "nodeId": "09d22670-2fa9-804b-8009-1fe73ff93f86",
+      "box": {
+        "x": 552,
+        "y": 232,
+        "width": 336,
+        "height": 30,
+        "heightFixed": false
+      },
+      "text": {
+        "fontFamily": "Inter",
+        "fontSize": 24,
+        "fontWeight": 700,
+        "lineHeight": 30,
+        "color": {
+          "value": "#111827"
+        }
+      },
+      "backdrop": {
+        "value": "#FFFFFF"
+      }
+    },
+    "email-field": {
+      "nodeId": "09d22670-2fa9-804b-8009-1fe73ffe3a32",
+      "box": {
+        "x": 552,
+        "y": 286,
+        "width": 336,
+        "height": 48
+      },
+      "fill": {
+        "value": "#FFFFFF"
+      },
+      "radius": 8,
+      "text": {
+        "fontFamily": "Inter",
+        "fontSize": 16,
+        "fontWeight": 400,
+        "lineHeight": 19.2,
+        "color": {
+          "value": "#6B7280"
+        }
+      },
+      "layout": {
+        "mode": "HORIZONTAL",
+        "padding": [
+          12,
+          16,
+          12,
+          16
+        ]
+      }
+    },
+    "login-button": {
+      "nodeId": "09d22670-2fa9-804b-8009-1fe7400928f0",
+      "box": {
+        "x": 669,
+        "y": 358,
+        "width": 102,
+        "height": 48
+      },
+      "fill": {
+        "value": "#1F6FEB",
+        "token": "color.accent.default"
+      },
+      "radius": 8,
+      "text": {
+        "fontFamily": "Inter",
+        "fontSize": 16,
+        "fontWeight": 600,
+        "lineHeight": 24,
+        "color": {
+          "value": "#FFFFFF"
+        }
+      },
+      "layout": {
+        "mode": "HORIZONTAL",
+        "padding": [
+          12,
+          24,
+          12,
+          24
+        ]
+      }
+    },
+    "footer-links": {
+      "nodeId": "09d22670-2fa9-804b-8009-1fe74017090f",
+      "box": {
+        "x": 552,
+        "y": 430,
+        "width": 336,
+        "height": 40
+      },
+      "radius": 0,
+      "layout": {
+        "mode": "HORIZONTAL",
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "crossGap": 4
+      },
+      "backdrop": {
+        "value": "#FFFFFF"
+      }
+    },
+    "hero-image": {
+      "nodeId": "09d22670-2fa9-804b-8009-1fe73fb6bedf",
+      "box": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 160
+      },
+      "fill": {
+        "unsupported": "image fill"
+      },
+      "radius": [
+        12,
+        12,
+        0,
+        0
+      ]
+    },
+    "promo-badge": {
+      "nodeId": "09d22670-2fa9-804b-8009-1fe73fe7510e",
+      "box": {
+        "x": 899.5,
+        "y": 20.25,
+        "width": 80.5,
+        "height": 24
+      },
+      "fill": {
+        "value": "#EF444480"
+      },
+      "radius": 12,
+      "text": {
+        "fontFamily": "Inter",
+        "fontSize": 12,
+        "fontWeight": 700,
+        "lineHeight": 18,
+        "color": {
+          "value": "#FFFFFF"
+        }
+      }
+    },
+    "legal-text": {
+      "nodeId": "09d22670-2fa9-804b-8009-1fe74024326c",
+      "box": {
+        "x": 552,
+        "y": 494,
+        "width": 336,
+        "height": 40,
+        "heightFixed": true
+      },
+      "text": {
+        "unsupported": "mixed text styles"
+      },
+      "backdrop": {
+        "value": "#FFFFFF"
+      }
+    }
+  }
+}

@@ -1,0 +1,1977 @@
+{
+  "objects": {
+    "09d22670-2fa9-804b-8009-1fe740129cdc": {
+      "id": "09d22670-2fa9-804b-8009-1fe740129cdc",
+      "name": "Label",
+      "type": "text",
+      "x": -1307,
+      "y": 469.99993896484375,
+      "width": 53.99999916553497,
+      "height": 23.999998895745534,
+      "rotation": 0,
+      "selrect": {
+        "x": -1307,
+        "y": 469.99993896484375,
+        "width": 53.99999916553497,
+        "height": 23.999998895745534,
+        "x1": -1307,
+        "y1": 469.99993896484375,
+        "x2": -1253.000000834465,
+        "y2": 493.9999378605893
+      },
+      "points": [
+        {
+          "x": -1307,
+          "y": 469.99993896484375
+        },
+        {
+          "x": -1253.000000834465,
+          "y": 469.99993896484375
+        },
+        {
+          "x": -1253.000000834465,
+          "y": 493.9999378605893
+        },
+        {
+          "x": -1307,
+          "y": 493.9999378605893
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe7400928f0",
+      "frameId": "09d22670-2fa9-804b-8009-1fe7400928f0",
+      "flipX": null,
+      "flipY": null,
+      "growType": "auto-width",
+      "content": {
+        "type": "root",
+        "children": [
+          {
+            "type": "paragraph-set",
+            "children": [
+              {
+                "lineHeight": "1.5",
+                "fontStyle": "normal",
+                "children": [
+                  {
+                    "lineHeight": "1.5",
+                    "fontStyle": "normal",
+                    "typographyRefId": null,
+                    "textTransform": "none",
+                    "textAlign": "left",
+                    "fontId": "gfont-inter",
+                    "fontSize": "16",
+                    "fontWeight": "600",
+                    "typographyRefFile": null,
+                    "textDirection": "ltr",
+                    "fontVariantId": "600",
+                    "textDecoration": "none",
+                    "letterSpacing": "0",
+                    "fills": [
+                      {
+                        "fillColor": "#ffffff",
+                        "fillOpacity": 1
+                      }
+                    ],
+                    "fontFamily": "Inter",
+                    "text": "Sign in"
+                  }
+                ],
+                "typographyRefId": null,
+                "textTransform": "none",
+                "textAlign": "left",
+                "fontId": "gfont-inter",
+                "fontSize": "16",
+                "fontWeight": "600",
+                "typographyRefFile": null,
+                "textDirection": "ltr",
+                "type": "paragraph",
+                "fontVariantId": "600",
+                "textDecoration": "none",
+                "letterSpacing": "0",
+                "fills": [
+                  {
+                    "fillColor": "#ffffff",
+                    "fillOpacity": 1
+                  }
+                ],
+                "fontFamily": "Inter"
+              }
+            ]
+          }
+        ]
+      },
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "positionData": [
+        {
+          "y": 491.679931640625,
+          "lineHeight": "1.2",
+          "fontStyle": "normal",
+          "typographyRefId": null,
+          "textTransform": "none",
+          "textAlign": "left",
+          "fontId": "gfont-inter",
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "typographyRefFile": null,
+          "textDirection": "ltr",
+          "width": 52.4000244140625,
+          "fontVariantId": "regular",
+          "textDecoration": "none",
+          "letterSpacing": "0px",
+          "x": -1307,
+          "fills": [
+            {
+              "fillColor": "#ffffff",
+              "fillOpacity": 1
+            }
+          ],
+          "direction": "ltr",
+          "fontFamily": "Inter",
+          "height": 19.3599853515625,
+          "text": "Sign in"
+        }
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe73fb6bedf": {
+      "id": "09d22670-2fa9-804b-8009-1fe73fb6bedf",
+      "name": "Hero #hero-image",
+      "type": "rect",
+      "x": -1999.9992370605469,
+      "y": 100.00000238418579,
+      "width": 1439.9999618530273,
+      "height": 160.0000023841858,
+      "rotation": 0,
+      "selrect": {
+        "x": -1999.9992370605469,
+        "y": 100.00000238418579,
+        "width": 1439.9999618530273,
+        "height": 160.0000023841858,
+        "x1": -1999.9992370605469,
+        "y1": 100.00000238418579,
+        "x2": -559.9992752075195,
+        "y2": 260.0000047683716
+      },
+      "points": [
+        {
+          "x": -1999.9992370605469,
+          "y": 100.00000238418579
+        },
+        {
+          "x": -559.9992752075195,
+          "y": 100.00000238418579
+        },
+        {
+          "x": -559.9992752075195,
+          "y": 260.0000047683716
+        },
+        {
+          "x": -1999.9992370605469,
+          "y": 260.0000047683716
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe73fb13c09",
+      "frameId": "09d22670-2fa9-804b-8009-1fe73fb13c09",
+      "flipX": null,
+      "flipY": null,
+      "r2": 12,
+      "proportionLock": false,
+      "r3": 0,
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "r1": 12,
+      "strokes": [],
+      "proportion": 1,
+      "r4": 0,
+      "fills": [
+        {
+          "fillOpacity": 1,
+          "fillImage": {
+            "id": "abd6e11f-0a53-80b6-8009-1fe73fd5ed0f",
+            "name": "hero",
+            "width": 4,
+            "height": 4,
+            "mtype": "image/png"
+          }
+        }
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe740030998": {
+      "id": "09d22670-2fa9-804b-8009-1fe740030998",
+      "name": "Placeholder",
+      "type": "text",
+      "x": -1431.9998779296875,
+      "y": 400.49993896484375,
+      "width": 146,
+      "height": 18.99999988079071,
+      "rotation": 0,
+      "selrect": {
+        "x": -1431.9998779296875,
+        "y": 400.49993896484375,
+        "width": 146,
+        "height": 18.99999988079071,
+        "x1": -1431.9998779296875,
+        "y1": 400.49993896484375,
+        "x2": -1285.9998779296875,
+        "y2": 419.49993884563446
+      },
+      "points": [
+        {
+          "x": -1431.9998779296875,
+          "y": 400.49993896484375
+        },
+        {
+          "x": -1285.9998779296875,
+          "y": 400.49993896484375
+        },
+        {
+          "x": -1285.9998779296875,
+          "y": 419.49993884563446
+        },
+        {
+          "x": -1431.9998779296875,
+          "y": 419.49993884563446
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe73ffe3a32",
+      "frameId": "09d22670-2fa9-804b-8009-1fe73ffe3a32",
+      "flipX": null,
+      "flipY": null,
+      "growType": "auto-width",
+      "content": {
+        "type": "root",
+        "children": [
+          {
+            "type": "paragraph-set",
+            "children": [
+              {
+                "lineHeight": "1.2",
+                "fontStyle": "normal",
+                "children": [
+                  {
+                    "lineHeight": "1.2",
+                    "fontStyle": "normal",
+                    "typographyRefId": null,
+                    "textTransform": "none",
+                    "textAlign": "left",
+                    "fontId": "gfont-inter",
+                    "fontSize": "16",
+                    "fontWeight": "400",
+                    "typographyRefFile": null,
+                    "textDirection": "ltr",
+                    "fontVariantId": "regular",
+                    "textDecoration": "none",
+                    "letterSpacing": "0",
+                    "fills": [
+                      {
+                        "fillColor": "#6b7280",
+                        "fillOpacity": 1
+                      }
+                    ],
+                    "fontFamily": "Inter",
+                    "text": "you@example.com"
+                  }
+                ],
+                "typographyRefId": null,
+                "textTransform": "none",
+                "textAlign": "left",
+                "fontId": "gfont-inter",
+                "fontSize": "16",
+                "fontWeight": "400",
+                "typographyRefFile": null,
+                "textDirection": "ltr",
+                "type": "paragraph",
+                "fontVariantId": "regular",
+                "textDecoration": "none",
+                "letterSpacing": "0",
+                "fills": [
+                  {
+                    "fillColor": "#6b7280",
+                    "fillOpacity": 1
+                  }
+                ],
+                "fontFamily": "Inter"
+              }
+            ]
+          }
+        ]
+      },
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "positionData": [
+        {
+          "y": 419.5799255371094,
+          "lineHeight": "1.2",
+          "fontStyle": "normal",
+          "typographyRefId": null,
+          "textTransform": "none",
+          "textAlign": "left",
+          "fontId": "gfont-inter",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "typographyRefFile": null,
+          "textDirection": "ltr",
+          "width": 144.25,
+          "fontVariantId": "regular",
+          "textDecoration": "none",
+          "letterSpacing": "0px",
+          "x": -1431.9998779296875,
+          "fills": [
+            {
+              "fillColor": "#6b7280",
+              "fillOpacity": 1
+            }
+          ],
+          "direction": "ltr",
+          "fontFamily": "Inter",
+          "height": 19.3599853515625,
+          "text": "you@example.com"
+        }
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe7401bf398": {
+      "id": "09d22670-2fa9-804b-8009-1fe7401bf398",
+      "name": "Forgot",
+      "type": "text",
+      "x": -1447.9998779296875,
+      "y": 529.9999389648438,
+      "width": 136.99999809265137,
+      "height": 18.000000304297373,
+      "rotation": 0,
+      "selrect": {
+        "x": -1447.9998779296875,
+        "y": 529.9999389648438,
+        "width": 136.99999809265137,
+        "height": 18.000000304297373,
+        "x1": -1447.9998779296875,
+        "y1": 529.9999389648438,
+        "x2": -1310.9998798370361,
+        "y2": 547.9999392691411
+      },
+      "points": [
+        {
+          "x": -1447.9998779296875,
+          "y": 529.9999389648438
+        },
+        {
+          "x": -1310.9998798370361,
+          "y": 529.9999389648438
+        },
+        {
+          "x": -1310.9998798370361,
+          "y": 547.9999392691411
+        },
+        {
+          "x": -1447.9998779296875,
+          "y": 547.9999392691411
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe74017090f",
+      "frameId": "09d22670-2fa9-804b-8009-1fe74017090f",
+      "flipX": null,
+      "flipY": null,
+      "growType": "auto-width",
+      "content": {
+        "type": "root",
+        "children": [
+          {
+            "type": "paragraph-set",
+            "children": [
+              {
+                "lineHeight": "1.125",
+                "fontStyle": "normal",
+                "children": [
+                  {
+                    "lineHeight": "1.125",
+                    "fontStyle": "normal",
+                    "typographyRefId": null,
+                    "textTransform": "none",
+                    "textAlign": "left",
+                    "fontId": "gfont-inter",
+                    "fontSize": "16",
+                    "fontWeight": "400",
+                    "typographyRefFile": null,
+                    "textDirection": "ltr",
+                    "fontVariantId": "regular",
+                    "textDecoration": "none",
+                    "letterSpacing": "0",
+                    "fills": [
+                      {
+                        "fillColor": "#1f6feb",
+                        "fillOpacity": 1
+                      }
+                    ],
+                    "fontFamily": "Inter",
+                    "text": "Forgot password?"
+                  }
+                ],
+                "typographyRefId": null,
+                "textTransform": "none",
+                "textAlign": "left",
+                "fontId": "gfont-inter",
+                "fontSize": "16",
+                "fontWeight": "400",
+                "typographyRefFile": null,
+                "textDirection": "ltr",
+                "type": "paragraph",
+                "fontVariantId": "regular",
+                "textDecoration": "none",
+                "letterSpacing": "0",
+                "fills": [
+                  {
+                    "fillColor": "#1f6feb",
+                    "fillOpacity": 1
+                  }
+                ],
+                "fontFamily": "Inter"
+              }
+            ]
+          }
+        ]
+      },
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "positionData": [
+        {
+          "y": 548.679931640625,
+          "lineHeight": "1.2",
+          "fontStyle": "normal",
+          "typographyRefId": null,
+          "textTransform": "none",
+          "textAlign": "left",
+          "fontId": "gfont-inter",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "typographyRefFile": null,
+          "textDirection": "ltr",
+          "width": 135.27001953125,
+          "fontVariantId": "regular",
+          "textDecoration": "none",
+          "letterSpacing": "0px",
+          "x": -1447.9998779296875,
+          "fills": [
+            {
+              "fillColor": "#1f6feb",
+              "fillOpacity": 1
+            }
+          ],
+          "direction": "ltr",
+          "fontFamily": "Inter",
+          "height": 19.3599853515625,
+          "text": "Forgot password?"
+        }
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe7402014f9": {
+      "id": "09d22670-2fa9-804b-8009-1fe7402014f9",
+      "name": "Sign up",
+      "type": "text",
+      "x": -1171,
+      "y": 529.9999389648438,
+      "width": 59.00000190734863,
+      "height": 18.000000304297373,
+      "rotation": 0,
+      "selrect": {
+        "x": -1171,
+        "y": 529.9999389648438,
+        "width": 59.00000190734863,
+        "height": 18.000000304297373,
+        "x1": -1171,
+        "y1": 529.9999389648438,
+        "x2": -1111.9999980926514,
+        "y2": 547.9999392691411
+      },
+      "points": [
+        {
+          "x": -1171,
+          "y": 529.9999389648438
+        },
+        {
+          "x": -1111.9999980926514,
+          "y": 529.9999389648438
+        },
+        {
+          "x": -1111.9999980926514,
+          "y": 547.9999392691411
+        },
+        {
+          "x": -1171,
+          "y": 547.9999392691411
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe74017090f",
+      "frameId": "09d22670-2fa9-804b-8009-1fe74017090f",
+      "flipX": null,
+      "flipY": null,
+      "growType": "auto-width",
+      "content": {
+        "type": "root",
+        "children": [
+          {
+            "type": "paragraph-set",
+            "children": [
+              {
+                "lineHeight": "1.125",
+                "fontStyle": "normal",
+                "children": [
+                  {
+                    "lineHeight": "1.125",
+                    "fontStyle": "normal",
+                    "typographyRefId": null,
+                    "textTransform": "none",
+                    "textAlign": "left",
+                    "fontId": "gfont-inter",
+                    "fontSize": "16",
+                    "fontWeight": "400",
+                    "typographyRefFile": null,
+                    "textDirection": "ltr",
+                    "fontVariantId": "regular",
+                    "textDecoration": "none",
+                    "letterSpacing": "0",
+                    "fills": [
+                      {
+                        "fillColor": "#1f6feb",
+                        "fillOpacity": 1
+                      }
+                    ],
+                    "fontFamily": "Inter",
+                    "text": "Sign up"
+                  }
+                ],
+                "typographyRefId": null,
+                "textTransform": "none",
+                "textAlign": "left",
+                "fontId": "gfont-inter",
+                "fontSize": "16",
+                "fontWeight": "400",
+                "typographyRefFile": null,
+                "textDirection": "ltr",
+                "type": "paragraph",
+                "fontVariantId": "regular",
+                "textDecoration": "none",
+                "letterSpacing": "0",
+                "fills": [
+                  {
+                    "fillColor": "#1f6feb",
+                    "fillOpacity": 1
+                  }
+                ],
+                "fontFamily": "Inter"
+              }
+            ]
+          }
+        ]
+      },
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "positionData": [
+        {
+          "y": 548.679931640625,
+          "lineHeight": "1.2",
+          "fontStyle": "normal",
+          "typographyRefId": null,
+          "textTransform": "none",
+          "textAlign": "left",
+          "fontId": "gfont-inter",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "typographyRefFile": null,
+          "textDirection": "ltr",
+          "width": 57.1600341796875,
+          "fontVariantId": "regular",
+          "textDecoration": "none",
+          "letterSpacing": "0px",
+          "x": -1171,
+          "fills": [
+            {
+              "fillColor": "#1f6feb",
+              "fillOpacity": 1
+            }
+          ],
+          "direction": "ltr",
+          "fontFamily": "Inter",
+          "height": 19.3599853515625,
+          "text": "Sign up"
+        }
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe73fece839": {
+      "id": "09d22670-2fa9-804b-8009-1fe73fece839",
+      "name": "New",
+      "type": "text",
+      "x": -1080,
+      "y": 124.25,
+      "width": 30.000000298023224,
+      "height": 17.999999991485055,
+      "rotation": 0,
+      "selrect": {
+        "x": -1080,
+        "y": 124.25,
+        "width": 30.000000298023224,
+        "height": 17.999999991485055,
+        "x1": -1080,
+        "y1": 124.25,
+        "x2": -1049.9999997019768,
+        "y2": 142.24999999148505
+      },
+      "points": [
+        {
+          "x": -1080,
+          "y": 124.25
+        },
+        {
+          "x": -1049.9999997019768,
+          "y": 124.25
+        },
+        {
+          "x": -1049.9999997019768,
+          "y": 142.24999999148505
+        },
+        {
+          "x": -1080,
+          "y": 142.24999999148505
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe73fe7510e",
+      "frameId": "09d22670-2fa9-804b-8009-1fe73fe7510e",
+      "flipX": null,
+      "flipY": null,
+      "growType": "auto-width",
+      "content": {
+        "type": "root",
+        "children": [
+          {
+            "type": "paragraph-set",
+            "children": [
+              {
+                "lineHeight": "1.5",
+                "fontStyle": "normal",
+                "children": [
+                  {
+                    "lineHeight": "1.5",
+                    "fontStyle": "normal",
+                    "typographyRefId": null,
+                    "textTransform": "none",
+                    "textAlign": "left",
+                    "fontId": "gfont-inter",
+                    "fontSize": "12",
+                    "fontWeight": "700",
+                    "typographyRefFile": null,
+                    "textDirection": "ltr",
+                    "fontVariantId": "700",
+                    "textDecoration": "none",
+                    "letterSpacing": "0",
+                    "fills": [
+                      {
+                        "fillColor": "#ffffff",
+                        "fillOpacity": 1
+                      }
+                    ],
+                    "fontFamily": "Inter",
+                    "text": "NEW"
+                  }
+                ],
+                "typographyRefId": null,
+                "textTransform": "none",
+                "textAlign": "left",
+                "fontId": "gfont-inter",
+                "fontSize": "12",
+                "fontWeight": "700",
+                "typographyRefFile": null,
+                "textDirection": "ltr",
+                "type": "paragraph",
+                "fontVariantId": "700",
+                "textDecoration": "none",
+                "letterSpacing": "0",
+                "fills": [
+                  {
+                    "fillColor": "#ffffff",
+                    "fillOpacity": 1
+                  }
+                ],
+                "fontFamily": "Inter"
+              }
+            ]
+          }
+        ]
+      },
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "positionData": [
+        {
+          "y": 140.50999450683594,
+          "lineHeight": "1.2",
+          "fontStyle": "normal",
+          "typographyRefId": null,
+          "textTransform": "none",
+          "textAlign": "left",
+          "fontId": "gfont-inter",
+          "fontSize": "12px",
+          "fontWeight": "700",
+          "typographyRefFile": null,
+          "textDirection": "ltr",
+          "width": 28.8900146484375,
+          "fontVariantId": "regular",
+          "textDecoration": "none",
+          "letterSpacing": "0px",
+          "x": -1080,
+          "fills": [
+            {
+              "fillColor": "#ffffff",
+              "fillOpacity": 1
+            }
+          ],
+          "direction": "ltr",
+          "fontFamily": "Inter",
+          "height": 14.519996643066406,
+          "text": "NEW"
+        }
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe7400928f0": {
+      "id": "09d22670-2fa9-804b-8009-1fe7400928f0",
+      "name": "Primary CTA #login-button",
+      "type": "frame",
+      "x": -1331,
+      "y": 457.99993896484375,
+      "width": 101.99999809265137,
+      "height": 47.999998927116394,
+      "rotation": 0,
+      "selrect": {
+        "x": -1331,
+        "y": 457.99993896484375,
+        "width": 101.99999809265137,
+        "height": 47.999998927116394,
+        "x1": -1331,
+        "y1": 457.99993896484375,
+        "x2": -1229.0000019073486,
+        "y2": 505.99993789196014
+      },
+      "points": [
+        {
+          "x": -1331,
+          "y": 457.99993896484375
+        },
+        {
+          "x": -1229.0000019073486,
+          "y": 457.99993896484375
+        },
+        {
+          "x": -1229.0000019073486,
+          "y": 505.99993789196014
+        },
+        {
+          "x": -1331,
+          "y": 505.99993789196014
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "frameId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "flipX": null,
+      "flipY": null,
+      "hideFillOnExport": false,
+      "layoutGapType": "multiple",
+      "layoutPadding": {
+        "p1": 12,
+        "p2": 24,
+        "p3": 12,
+        "p4": 24
+      },
+      "layoutWrapType": "nowrap",
+      "layout": "flex",
+      "hideInViewer": true,
+      "layoutAlignItems": "center",
+      "layoutPaddingType": "simple",
+      "r2": 8,
+      "layoutItemHSizing": "auto",
+      "proportionLock": false,
+      "layoutGap": {
+        "rowGap": 0,
+        "columnGap": 8
+      },
+      "layoutItemVSizing": "auto",
+      "r3": 8,
+      "layoutJustifyContent": "start",
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "r1": 8,
+      "layoutFlexDir": "row",
+      "appliedTokens": {
+        "fill": "color.accent.default"
+      },
+      "layoutAlignContent": "stretch",
+      "strokes": [],
+      "proportion": 1,
+      "r4": 8,
+      "layoutItemAlignSelf": "center",
+      "fills": [
+        {
+          "fillColor": "#1f6feb",
+          "fillOpacity": 1
+        }
+      ],
+      "shapes": [
+        "09d22670-2fa9-804b-8009-1fe740129cdc",
+        "09d22670-2fa9-804b-8009-1fe7400dd40c"
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe73ffe3a32": {
+      "id": "09d22670-2fa9-804b-8009-1fe73ffe3a32",
+      "name": "Email #email-field",
+      "type": "frame",
+      "x": -1448,
+      "y": 385.99993726491994,
+      "width": 335.9999895095825,
+      "height": 47.999998927116394,
+      "rotation": 0,
+      "selrect": {
+        "x": -1448,
+        "y": 385.99993726491994,
+        "width": 335.9999895095825,
+        "height": 47.999998927116394,
+        "x1": -1448,
+        "y1": 385.99993726491994,
+        "x2": -1112.0000104904175,
+        "y2": 433.99993619203633
+      },
+      "points": [
+        {
+          "x": -1448,
+          "y": 385.99993726491994
+        },
+        {
+          "x": -1112.0000104904175,
+          "y": 385.99993726491994
+        },
+        {
+          "x": -1112.0000104904175,
+          "y": 433.99993619203633
+        },
+        {
+          "x": -1448,
+          "y": 433.99993619203633
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "frameId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "flipX": null,
+      "flipY": null,
+      "hideFillOnExport": false,
+      "layoutGapType": "multiple",
+      "layoutPadding": {
+        "p1": 12,
+        "p2": 16,
+        "p3": 12,
+        "p4": 16
+      },
+      "layoutWrapType": "nowrap",
+      "layout": "flex",
+      "hideInViewer": true,
+      "layoutAlignItems": "center",
+      "layoutPaddingType": "simple",
+      "r2": 8,
+      "layoutItemHSizing": "fix",
+      "proportionLock": false,
+      "layoutGap": {
+        "rowGap": 0,
+        "columnGap": 0
+      },
+      "layoutItemVSizing": "fix",
+      "r3": 8,
+      "layoutJustifyContent": "start",
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "r1": 8,
+      "layoutFlexDir": "row",
+      "layoutAlignContent": "stretch",
+      "strokes": [
+        {
+          "strokeWidthLeft": 1,
+          "strokeWidthRight": 1,
+          "strokeStyle": "solid",
+          "strokeColor": "#d1d5db",
+          "strokeOpacity": 1,
+          "strokeAlignment": "inner",
+          "strokeWidthTop": 1,
+          "strokeWidth": 1,
+          "strokeWidthBottom": 1
+        }
+      ],
+      "proportion": 1,
+      "r4": 8,
+      "fills": [
+        {
+          "fillColor": "#ffffff",
+          "fillOpacity": 1
+        }
+      ],
+      "shapes": [
+        "09d22670-2fa9-804b-8009-1fe740030998"
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe7400dd40c": {
+      "id": "09d22670-2fa9-804b-8009-1fe7400dd40c",
+      "name": "Spinner",
+      "type": "text",
+      "x": -1331,
+      "y": 457.99993896484375,
+      "width": 14.999999523162842,
+      "height": 23.999998895745534,
+      "rotation": 0,
+      "selrect": {
+        "x": -1331,
+        "y": 457.99993896484375,
+        "width": 14.999999523162842,
+        "height": 23.999998895745534,
+        "x1": -1331,
+        "y1": 457.99993896484375,
+        "x2": -1316.0000004768372,
+        "y2": 481.9999378605893
+      },
+      "points": [
+        {
+          "x": -1331,
+          "y": 457.99993896484375
+        },
+        {
+          "x": -1316.0000004768372,
+          "y": 457.99993896484375
+        },
+        {
+          "x": -1316.0000004768372,
+          "y": 481.9999378605893
+        },
+        {
+          "x": -1331,
+          "y": 481.9999378605893
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe7400928f0",
+      "frameId": "09d22670-2fa9-804b-8009-1fe7400928f0",
+      "flipX": null,
+      "flipY": null,
+      "growType": "auto-width",
+      "content": {
+        "type": "root",
+        "children": [
+          {
+            "type": "paragraph-set",
+            "children": [
+              {
+                "lineHeight": "1.5",
+                "fontStyle": "normal",
+                "children": [
+                  {
+                    "lineHeight": "1.5",
+                    "fontStyle": "normal",
+                    "typographyRefId": null,
+                    "textTransform": "none",
+                    "textAlign": "left",
+                    "fontId": "gfont-inter",
+                    "fontSize": "16",
+                    "fontWeight": "400",
+                    "typographyRefFile": null,
+                    "textDirection": "ltr",
+                    "fontVariantId": "regular",
+                    "textDecoration": "none",
+                    "letterSpacing": "0",
+                    "fills": [
+                      {
+                        "fillColor": "#ffffff",
+                        "fillOpacity": 1
+                      }
+                    ],
+                    "fontFamily": "Inter",
+                    "text": "\u2026"
+                  }
+                ],
+                "typographyRefId": null,
+                "textTransform": "none",
+                "textAlign": "left",
+                "fontId": "gfont-inter",
+                "fontSize": "16",
+                "fontWeight": "400",
+                "typographyRefFile": null,
+                "textDirection": "ltr",
+                "type": "paragraph",
+                "fontVariantId": "regular",
+                "textDecoration": "none",
+                "letterSpacing": "0",
+                "fills": [
+                  {
+                    "fillColor": "#ffffff",
+                    "fillOpacity": 1
+                  }
+                ],
+                "fontFamily": "Inter"
+              }
+            ]
+          }
+        ]
+      },
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "hidden": true,
+      "positionData": [
+        {
+          "y": 479.679931640625,
+          "lineHeight": "1.2",
+          "fontStyle": "normal",
+          "typographyRefId": null,
+          "textTransform": "none",
+          "textAlign": "left",
+          "fontId": "gfont-inter",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "typographyRefFile": null,
+          "textDirection": "ltr",
+          "width": 13.8299560546875,
+          "fontVariantId": "regular",
+          "textDecoration": "none",
+          "letterSpacing": "0px",
+          "x": -1331,
+          "fills": [
+            {
+              "fillColor": "#ffffff",
+              "fillOpacity": 1
+            }
+          ],
+          "direction": "ltr",
+          "fontFamily": "Inter",
+          "height": 19.3599853515625,
+          "text": "\u2026"
+        }
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe74006ce4c": {
+      "id": "09d22670-2fa9-804b-8009-1fe74006ce4c",
+      "name": "Old #login-button",
+      "type": "frame",
+      "x": -1448,
+      "y": 457.99993893385,
+      "width": 335.9999895095825,
+      "height": 47.999998927116394,
+      "rotation": 0,
+      "selrect": {
+        "x": -1448,
+        "y": 457.99993893385,
+        "width": 335.9999895095825,
+        "height": 47.999998927116394,
+        "x1": -1448,
+        "y1": 457.99993893385,
+        "x2": -1112.0000104904175,
+        "y2": 505.9999378609664
+      },
+      "points": [
+        {
+          "x": -1448,
+          "y": 457.99993893385
+        },
+        {
+          "x": -1112.0000104904175,
+          "y": 457.99993893385
+        },
+        {
+          "x": -1112.0000104904175,
+          "y": 505.9999378609664
+        },
+        {
+          "x": -1448,
+          "y": 505.9999378609664
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "frameId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "flipX": null,
+      "flipY": null,
+      "hideFillOnExport": false,
+      "hideInViewer": true,
+      "r2": 0,
+      "layoutItemHSizing": "fix",
+      "proportionLock": false,
+      "layoutItemVSizing": "fix",
+      "r3": 0,
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "r1": 0,
+      "hidden": true,
+      "strokes": [],
+      "proportion": 1,
+      "r4": 0,
+      "fills": [
+        {
+          "fillColor": "#FFFFFF",
+          "fillOpacity": 1
+        }
+      ],
+      "shapes": []
+    },
+    "09d22670-2fa9-804b-8009-1fe74024326c": {
+      "id": "09d22670-2fa9-804b-8009-1fe74024326c",
+      "name": "Legal #legal-text",
+      "type": "text",
+      "x": -1448,
+      "y": 593.9999202840554,
+      "width": 336.0000054424788,
+      "height": 39.99999868769601,
+      "rotation": 0,
+      "selrect": {
+        "x": -1448,
+        "y": 593.9999202840554,
+        "width": 336.0000054424788,
+        "height": 39.99999868769601,
+        "x1": -1448,
+        "y1": 593.9999202840554,
+        "x2": -1111.9999945575212,
+        "y2": 633.9999189717514
+      },
+      "points": [
+        {
+          "x": -1448,
+          "y": 593.9999202840554
+        },
+        {
+          "x": -1111.9999945575212,
+          "y": 593.9999202840554
+        },
+        {
+          "x": -1111.9999945575212,
+          "y": 633.9999189717514
+        },
+        {
+          "x": -1448,
+          "y": 633.9999189717514
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "frameId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "flipX": null,
+      "flipY": null,
+      "growType": "fixed",
+      "content": {
+        "type": "root",
+        "children": [
+          {
+            "type": "paragraph-set",
+            "children": [
+              {
+                "lineHeight": "1.4",
+                "fontStyle": "normal",
+                "children": [
+                  {
+                    "lineHeight": "1.4",
+                    "fontStyle": "normal",
+                    "typographyRefId": null,
+                    "textTransform": "none",
+                    "textAlign": "left",
+                    "fontId": "gfont-inter",
+                    "fontSize": "12",
+                    "fontWeight": "400",
+                    "typographyRefFile": null,
+                    "textDirection": "ltr",
+                    "fontVariantId": "regular",
+                    "textDecoration": "none",
+                    "letterSpacing": "0",
+                    "fills": [
+                      {
+                        "fillColor": "#6b7280",
+                        "fillOpacity": 1
+                      }
+                    ],
+                    "fontFamily": "Inter",
+                    "text": "By signing in you accept the "
+                  },
+                  {
+                    "lineHeight": "1.4",
+                    "fontStyle": "normal",
+                    "typographyRefId": null,
+                    "textTransform": "none",
+                    "textAlign": "left",
+                    "fontId": "gfont-inter",
+                    "fontSize": "12",
+                    "fontWeight": "700",
+                    "typographyRefFile": null,
+                    "textDirection": "ltr",
+                    "fontVariantId": "700",
+                    "textDecoration": "none",
+                    "letterSpacing": "0",
+                    "fills": [
+                      {
+                        "fillColor": "#6b7280",
+                        "fillOpacity": 1
+                      }
+                    ],
+                    "fontFamily": "Inter",
+                    "text": "terms"
+                  }
+                ],
+                "typographyRefId": null,
+                "textTransform": "none",
+                "textAlign": "left",
+                "fontId": "gfont-inter",
+                "fontSize": "12",
+                "fontWeight": "400",
+                "typographyRefFile": null,
+                "textDirection": "ltr",
+                "type": "paragraph",
+                "fontVariantId": "regular",
+                "textDecoration": "none",
+                "letterSpacing": "0",
+                "fills": [
+                  {
+                    "fillColor": "#6b7280",
+                    "fillOpacity": 1
+                  }
+                ],
+                "fontFamily": "Inter"
+              }
+            ]
+          }
+        ]
+      },
+      "layoutItemHSizing": "fix",
+      "layoutItemVSizing": "fix",
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "positionData": [
+        {
+          "y": 609.8599243164062,
+          "lineHeight": "1.2",
+          "fontStyle": "normal",
+          "typographyRefId": null,
+          "textTransform": "none",
+          "textAlign": "left",
+          "fontId": "gfont-inter",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "typographyRefFile": null,
+          "textDirection": "ltr",
+          "width": 163.4200439453125,
+          "fontVariantId": "regular",
+          "textDecoration": "none",
+          "letterSpacing": "0px",
+          "x": -1448,
+          "fills": [
+            {
+              "fillColor": "#6b7280",
+              "fillOpacity": 1
+            }
+          ],
+          "direction": "ltr",
+          "fontFamily": "Inter",
+          "height": 14.51995849609375,
+          "text": "By signing in you accept the "
+        },
+        {
+          "y": 609.8599243164062,
+          "lineHeight": "1.2",
+          "fontStyle": "normal",
+          "typographyRefId": null,
+          "textTransform": "none",
+          "textAlign": "left",
+          "fontId": "gfont-inter",
+          "fontSize": "12px",
+          "fontWeight": "700",
+          "typographyRefFile": null,
+          "textDirection": "ltr",
+          "width": 34.0799560546875,
+          "fontVariantId": "regular",
+          "textDecoration": "none",
+          "letterSpacing": "0px",
+          "x": -1284.5799560546875,
+          "fills": [
+            {
+              "fillColor": "#6b7280",
+              "fillOpacity": 1
+            }
+          ],
+          "direction": "ltr",
+          "fontFamily": "Inter",
+          "height": 14.51995849609375,
+          "text": "terms"
+        }
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe73fe7510e": {
+      "id": "09d22670-2fa9-804b-8009-1fe73fe7510e",
+      "name": "Badge #promo-badge",
+      "type": "frame",
+      "x": -1100.5000115334988,
+      "y": 120.24999874457717,
+      "width": 80.50000071525574,
+      "height": 23.999999463558197,
+      "rotation": 0,
+      "selrect": {
+        "x": -1100.5000115334988,
+        "y": 120.24999874457717,
+        "width": 80.50000071525574,
+        "height": 23.999999463558197,
+        "x1": -1100.5000115334988,
+        "y1": 120.24999874457717,
+        "x2": -1020.000010818243,
+        "y2": 144.24999820813537
+      },
+      "points": [
+        {
+          "x": -1100.5000115334988,
+          "y": 120.24999874457717
+        },
+        {
+          "x": -1020.000010818243,
+          "y": 120.24999874457717
+        },
+        {
+          "x": -1020.000010818243,
+          "y": 144.24999820813537
+        },
+        {
+          "x": -1100.5000115334988,
+          "y": 144.24999820813537
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe73fb13c09",
+      "frameId": "09d22670-2fa9-804b-8009-1fe73fb13c09",
+      "flipX": null,
+      "flipY": null,
+      "hideFillOnExport": false,
+      "hideInViewer": true,
+      "r2": 12,
+      "proportionLock": false,
+      "r3": 12,
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "r1": 12,
+      "strokes": [],
+      "proportion": 1,
+      "r4": 12,
+      "fills": [
+        {
+          "fillColor": "#ef4444",
+          "fillOpacity": 0.5
+        }
+      ],
+      "shapes": [
+        "09d22670-2fa9-804b-8009-1fe73fece839"
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe74017090f": {
+      "id": "09d22670-2fa9-804b-8009-1fe74017090f",
+      "name": "Footer #footer-links",
+      "type": "frame",
+      "x": -1448,
+      "y": 529.9999302268025,
+      "width": 335.9999895095825,
+      "height": 40.00000059604645,
+      "rotation": 0,
+      "selrect": {
+        "x": -1448,
+        "y": 529.9999302268025,
+        "width": 335.9999895095825,
+        "height": 40.00000059604645,
+        "x1": -1448,
+        "y1": 529.9999302268025,
+        "x2": -1112.0000104904175,
+        "y2": 569.9999308228489
+      },
+      "points": [
+        {
+          "x": -1448,
+          "y": 529.9999302268025
+        },
+        {
+          "x": -1112.0000104904175,
+          "y": 529.9999302268025
+        },
+        {
+          "x": -1112.0000104904175,
+          "y": 569.9999308228489
+        },
+        {
+          "x": -1448,
+          "y": 569.9999308228489
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "frameId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "flipX": null,
+      "flipY": null,
+      "hideFillOnExport": false,
+      "layoutGapType": "multiple",
+      "layoutPadding": {
+        "p1": 0,
+        "p2": 0,
+        "p3": 0,
+        "p4": 0
+      },
+      "layoutWrapType": "wrap",
+      "layout": "flex",
+      "hideInViewer": true,
+      "layoutAlignItems": "start",
+      "layoutPaddingType": "simple",
+      "r2": 0,
+      "layoutItemHSizing": "fix",
+      "proportionLock": false,
+      "layoutGap": {
+        "rowGap": 4,
+        "columnGap": 8
+      },
+      "layoutItemVSizing": "fix",
+      "r3": 0,
+      "layoutJustifyContent": "space-between",
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "r1": 0,
+      "layoutFlexDir": "row",
+      "layoutAlignContent": "stretch",
+      "strokes": [],
+      "proportion": 1,
+      "r4": 0,
+      "fills": [],
+      "shapes": [
+        "09d22670-2fa9-804b-8009-1fe7402014f9",
+        "09d22670-2fa9-804b-8009-1fe7401bf398"
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe73fb13c09": {
+      "id": "09d22670-2fa9-804b-8009-1fe73fb13c09",
+      "name": "Login / Desktop",
+      "type": "frame",
+      "x": -1999.9992370605469,
+      "y": 100,
+      "width": 1439.9999618530273,
+      "height": 900,
+      "rotation": 0,
+      "selrect": {
+        "x": -1999.9992370605469,
+        "y": 100,
+        "width": 1439.9999618530273,
+        "height": 900,
+        "x1": -1999.9992370605469,
+        "y1": 100,
+        "x2": -559.9992752075195,
+        "y2": 1000
+      },
+      "points": [
+        {
+          "x": -1999.9992370605469,
+          "y": 100
+        },
+        {
+          "x": -559.9992752075195,
+          "y": 100
+        },
+        {
+          "x": -559.9992752075195,
+          "y": 1000
+        },
+        {
+          "x": -1999.9992370605469,
+          "y": 1000
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "00000000-0000-0000-0000-000000000000",
+      "frameId": "00000000-0000-0000-0000-000000000000",
+      "flipX": null,
+      "flipY": null,
+      "hideFillOnExport": false,
+      "r2": 0,
+      "proportionLock": false,
+      "r3": 0,
+      "r1": 0,
+      "strokes": [],
+      "proportion": 1,
+      "r4": 0,
+      "fills": [
+        {
+          "fillColor": "#f3f4f6",
+          "fillOpacity": 1
+        }
+      ],
+      "shapes": [
+        "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+        "09d22670-2fa9-804b-8009-1fe73fb6bedf",
+        "09d22670-2fa9-804b-8009-1fe73fe7510e"
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe73ff93f86": {
+      "id": "09d22670-2fa9-804b-8009-1fe73ff93f86",
+      "name": "Title #login-title",
+      "type": "text",
+      "x": -1448,
+      "y": 331.99993896484375,
+      "width": 335.9999928474426,
+      "height": 30.000001644265865,
+      "rotation": 0,
+      "selrect": {
+        "x": -1448,
+        "y": 331.99993896484375,
+        "width": 335.9999928474426,
+        "height": 30.000001644265865,
+        "x1": -1448,
+        "y1": 331.99993896484375,
+        "x2": -1112.0000071525574,
+        "y2": 361.9999406091096
+      },
+      "points": [
+        {
+          "x": -1448,
+          "y": 331.99993896484375
+        },
+        {
+          "x": -1112.0000071525574,
+          "y": 331.99993896484375
+        },
+        {
+          "x": -1112.0000071525574,
+          "y": 361.9999406091096
+        },
+        {
+          "x": -1448,
+          "y": 361.9999406091096
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "frameId": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "flipX": null,
+      "flipY": null,
+      "growType": "auto-height",
+      "content": {
+        "type": "root",
+        "children": [
+          {
+            "type": "paragraph-set",
+            "children": [
+              {
+                "lineHeight": "1.25",
+                "fontStyle": "normal",
+                "children": [
+                  {
+                    "lineHeight": "1.25",
+                    "fontStyle": "normal",
+                    "typographyRefId": null,
+                    "textTransform": "none",
+                    "textAlign": "left",
+                    "fontId": "gfont-inter",
+                    "fontSize": "24",
+                    "fontWeight": "700",
+                    "typographyRefFile": null,
+                    "textDirection": "ltr",
+                    "fontVariantId": "700",
+                    "textDecoration": "none",
+                    "letterSpacing": "0",
+                    "fills": [
+                      {
+                        "fillColor": "#111827",
+                        "fillOpacity": 1
+                      }
+                    ],
+                    "fontFamily": "Inter",
+                    "text": "Sign in"
+                  }
+                ],
+                "typographyRefId": null,
+                "textTransform": "none",
+                "textAlign": "left",
+                "fontId": "gfont-inter",
+                "fontSize": "24",
+                "fontWeight": "700",
+                "typographyRefFile": null,
+                "textDirection": "ltr",
+                "type": "paragraph",
+                "fontVariantId": "700",
+                "textDecoration": "none",
+                "letterSpacing": "0",
+                "fills": [
+                  {
+                    "fillColor": "#111827",
+                    "fillOpacity": 1
+                  }
+                ],
+                "fontFamily": "Inter"
+              }
+            ]
+          }
+        ]
+      },
+      "layoutItemHSizing": "fix",
+      "layoutItemVSizing": "fix",
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "positionData": [
+        {
+          "y": 361.5199279785156,
+          "lineHeight": "1.2",
+          "fontStyle": "normal",
+          "typographyRefId": null,
+          "textTransform": "none",
+          "textAlign": "left",
+          "fontId": "gfont-inter",
+          "fontSize": "24px",
+          "fontWeight": "700",
+          "typographyRefFile": null,
+          "textDirection": "ltr",
+          "width": 79.449951171875,
+          "fontVariantId": "regular",
+          "textDecoration": "none",
+          "letterSpacing": "0px",
+          "x": -1448,
+          "fills": [
+            {
+              "fillColor": "#111827",
+              "fillOpacity": 1
+            }
+          ],
+          "direction": "ltr",
+          "fontFamily": "Inter",
+          "height": 29.03997802734375,
+          "text": "Sign in"
+        }
+      ]
+    },
+    "09d22670-2fa9-804b-8009-1fe73ff36bc0": {
+      "id": "09d22670-2fa9-804b-8009-1fe73ff36bc0",
+      "name": "Card #login-card",
+      "type": "frame",
+      "x": -1480,
+      "y": 299.999942779541,
+      "width": 400,
+      "height": 519.9999809265137,
+      "rotation": 0,
+      "selrect": {
+        "x": -1480,
+        "y": 299.999942779541,
+        "width": 400,
+        "height": 519.9999809265137,
+        "x1": -1480,
+        "y1": 299.999942779541,
+        "x2": -1080,
+        "y2": 819.9999237060547
+      },
+      "points": [
+        {
+          "x": -1480,
+          "y": 299.999942779541
+        },
+        {
+          "x": -1080,
+          "y": 299.999942779541
+        },
+        {
+          "x": -1080,
+          "y": 819.9999237060547
+        },
+        {
+          "x": -1480,
+          "y": 819.9999237060547
+        }
+      ],
+      "transform": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "transformInverse": {
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0,
+        "e": 0.0,
+        "f": 0.0
+      },
+      "parentId": "09d22670-2fa9-804b-8009-1fe73fb13c09",
+      "frameId": "09d22670-2fa9-804b-8009-1fe73fb13c09",
+      "flipX": null,
+      "flipY": null,
+      "hideFillOnExport": false,
+      "layoutGapType": "multiple",
+      "layoutPadding": {
+        "p1": 32,
+        "p2": 32,
+        "p3": 32,
+        "p4": 32
+      },
+      "layoutWrapType": "nowrap",
+      "layout": "flex",
+      "hideInViewer": true,
+      "layoutAlignItems": "start",
+      "layoutPaddingType": "simple",
+      "r2": 16,
+      "layoutItemHSizing": "fix",
+      "proportionLock": false,
+      "layoutGap": {
+        "rowGap": 24,
+        "columnGap": 0
+      },
+      "layoutItemVSizing": "fix",
+      "r3": 16,
+      "layoutJustifyContent": "start",
+      "constraintsV": "top",
+      "constraintsH": "left",
+      "r1": 16,
+      "layoutFlexDir": "column",
+      "layoutAlignContent": "stretch",
+      "strokes": [],
+      "proportion": 1,
+      "r4": 16,
+      "fills": [
+        {
+          "fillColor": "#ffffff",
+          "fillOpacity": 1
+        }
+      ],
+      "shapes": [
+        "09d22670-2fa9-804b-8009-1fe74024326c",
+        "09d22670-2fa9-804b-8009-1fe74017090f",
+        "09d22670-2fa9-804b-8009-1fe7400928f0",
+        "09d22670-2fa9-804b-8009-1fe74006ce4c",
+        "09d22670-2fa9-804b-8009-1fe73ffe3a32",
+        "09d22670-2fa9-804b-8009-1fe73ff93f86"
+      ]
+    }
+  },
+  "id": "250bbed6-231d-8173-8009-1fe4d97fb124",
+  "name": "Page 1"
+}

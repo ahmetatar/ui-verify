@@ -17,6 +17,12 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `penpot snapshot (--link <url> | --file <id> --page <id> --board <id>) --ids <a,b,c> --out <file>` writes the snapshot
   of a Penpot board (`PENPOT_TOKEN`, `PENPOT_URL` for a self-hosted instance), in the same format as `figma snapshot`.
   Layers are named with the same `#<id>` markers; colors carry the names of the Penpot tokens applied to them.
+- Grid layouts: the snapshot's `layout` can be `{ "mode": "GRID", "columns", "rows", "columnGap", "rowGap",
+  "padding" }`, read from a Penpot grid board or a Figma `GRID` auto layout (before: unsupported). `expectLayout`
+  checks the gaps, and the track counts from the page's CSS grid, or from where the children start.
+- `penpot snapshot` reads a font weight written as `"bold"` or `"normal"` (older files) as 700 and 400.
+- benchmark/RESULTS.md says what each provider was tried on: Penpot on its recorded boards, its own CSS export of a
+  grid board, and four of its own templates against its CSS export (benchmark/penpot/).
 - `figma image --file <key> --node <id> [--scale <n>] --out <png>` writes Figma's render of a node, a PNG of its own
   box, to look at beside the page; it is never a pass or fail.
 

@@ -45,7 +45,7 @@ test('login matches the design', async ({ page }) => {
 
 `expectLayout` compares each named element's box, fill (where the design paints none: transparent, or the color the design shows
 behind it), radius, text style (family, size, weight, line height,
-color) and auto layout (padding, gap, direction). A text the page shows in a fallback font fails too: a family the browser does
+color) and auto layout (padding, gap, direction; a grid's tracks and gaps). A text the page shows in a fallback font fails too: a family the browser does
 not have, or a web font loaded without the weight the design uses. A missing, doubled or hidden element (`display: none`,
 `visibility: hidden`, `opacity: 0`), a color under a background image, and anything it cannot read, is
 **inconclusive** and fails the test too, as is a run that compared nothing. `expectNoLayoutDefects` looks at the named elements for sideways scroll,
@@ -89,7 +89,7 @@ shadows and content past its edge are cut off), to look at beside the running pa
 ```sh
 # Name the layers in Penpot with the same markers. Select the board, right-click, "Copy link".
 export PENPOT_TOKEN=…   # Your account > Integrations > Personal access tokens; never commit it, CI needs none
-ui-verify penpot snapshot --link 'https://design.penpot.app/#/workspace?…&board-id=…' \
+ui-verify penpot snapshot --link 'https://design.penpot.app/?screen=workspace&…&board-id=…' \
   --ids login-button,email-field --out e2e/design/login.json
 ```
 
@@ -97,7 +97,7 @@ The link names the instance, the file, the page and the board. Without it, pass 
 `--board`; "Copy ID" in the board's menu gives the board's) and set `PENPOT_URL` for a self-hosted instance (default
 `https://design.penpot.app`; Penpot 2.12 or later). A color carries the name of the Penpot token applied to it, so a
 failing check names it; `--tokens` is Figma's only. The snapshot is the same format as Figma's and is checked the same
-way. A grid layout, a gradient or image fill and mixed text styles are unsupported, as with Figma.
+way. A gradient or image fill and mixed text styles are unsupported, as with Figma.
 
 ```sh
 ui-verify compare --url http://localhost:3000/login --snapshot e2e/design/login.json \

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { chromium } from '@playwright/test';
 import { CASES } from '../benchmark/cases.js';
-import { boxDeviations, runCase, textWidths } from '../benchmark/run.js';
+import { boxDeviations, penpotResults, runCase, textWidths } from '../benchmark/run.js';
 import { DEFAULT_TOLERANCE } from '../src/layout.js';
 
 /** @type {import('@playwright/test').Browser} */
@@ -44,4 +44,11 @@ test('the default tolerance is over how far the browser lays out text from Figma
   const largest = Math.max(...offs.map(Math.abs));
   assert.ok(largest < DEFAULT_TOLERANCE, `${largest}px measured; the default is ${DEFAULT_TOLERANCE}`);
   assert.ok(DEFAULT_TOLERANCE <= Math.floor(largest) + 2, `${DEFAULT_TOLERANCE} is more than needed for ${largest}`);
+});
+
+test('Penpot, as RESULTS.md reports it: the recorded boards read as drawn, the grid\'s own CSS export none off', async () => {
+  const { boards, gridExport } = await penpotResults(browser);
+  assert.deepEqual(boards.map((b) => [b.name, b.same]), [['Login / Desktop', true], ['Grid / Desktop', true]]);
+  assert.deepEqual(gridExport.findings, []);
+  assert.ok(gridExport.checked > 0);
 });

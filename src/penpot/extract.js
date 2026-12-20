@@ -28,6 +28,7 @@ import { SNAPSHOT_VERSION } from '../snapshot/format.js';
  *   showContent?: boolean, maskedGroup?: boolean, layout?: string, layoutFlexDir?: string,
  *   layoutGap?: { rowGap?: number, columnGap?: number }, layoutWrapType?: string, layoutPaddingType?: string,
  *   layoutPadding?: { p1?: number, p2?: number, p3?: number, p4?: number }, layoutJustifyContent?: string,
+ *   layoutAlignContent?: string, layoutGridColumns?: unknown[], layoutGridRows?: unknown[],
  *   layoutItemAbsolute?: boolean, layoutItemZIndex?: number, growType?: string, content?: PenpotTextNode | null,
  *   appliedTokens?: { fill?: string } }} PenpotShape
  * @typedef {{ id?: string, name?: string, objects: Record<string, PenpotShape> }} PenpotPage
@@ -45,6 +46,11 @@ const BOX_TYPES = new Set(['rect', 'frame']);
 
 /** Text defaults (text.cljc `default-text-attrs`), for what a text node leaves out. */
 const TEXT_DEFAULTS = { fontFamily: 'sourcesanspro', fontSize: '14', fontWeight: '400', lineHeight: '1.2' };
+
+/** The CSS keywords for a weight, as older files write it (`"fontWeight": "bold"`); Penpot hands them to CSS as is. */
+const WEIGHT_KEYWORDS = { normal: 400, bold: 700 };
+/** @param {string | number} weight */
+const weightOf = (weight) => WEIGHT_KEYWORDS[/** @type {'normal'} */ (String(weight).trim())] ?? Number(weight);
 
 /**
  * #rgb or #rrggbb (color.cljc `hex-color-rx`) as sRGB channels from 0 to 1.
@@ -191,7 +197,7 @@ function textOf(shape) {
     // (styles.cljs `generate-paragraph-styles`).
     const fontFamily = String(span.fontFamily ?? paragraph?.fontFamily ?? TEXT_DEFAULTS.fontFamily);
     const fontSize = Number(span.fontSize ?? paragraph?.fontSize ?? TEXT_DEFAULTS.fontSize);
-    const fontWeight = Number(span.fontWeight ?? paragraph?.fontWeight ?? TEXT_DEFAULTS.fontWeight);
+    const fontWeight = weightOf(span.fontWeight ?? paragraph?.fontWeight ?? TEXT_DEFAULTS.fontWeight);
     const factor = paragraph?.lineHeight === undefined || paragraph.lineHeight === '' ? TEXT_DEFAULTS.lineHeight : paragraph.lineHeight;
     const lineHeight = Number(factor) * fontSize;
     if (!fontFamily || !Number.isFinite(fontSize) || !Number.isFinite(fontWeight) || !Number.isFinite(lineHeight)) return null;
@@ -213,15 +219,13 @@ function textOf(shape) {
  */
 function layoutOf(shape, objects) {
   if (!shape.layout) return undefined;
+  if (shape.layout === 'grid') return gridOf(shape);
   if (shape.layout !== 'flex') return { unsupported: `${shape.layout} layout` };
   const dir = shape.layoutFlexDir ?? '';
   const row = dir === 'row' || dir === 'row-reverse';
   if (!row && dir !== 'column' && dir !== 'column-reverse') return { unsupported: `flex layout with direction ${JSON.stringify(dir || null)}` };
-  // A simple padding gives p1 to top and bottom, p2 to right and left (layout.cljc `paddings`).
-  const { p1 = 0, p2 = 0, p3 = 0, p4 = 0 } = shape.layoutPadding ?? {};
-  const padding = shape.layoutPaddingType === 'simple' ? [p1, p2, p1, p2] : [p1, p2, p3, p4];
-  /** @type {import('../snapshot/format.js').Layout} */
-  const layout = { mode: row ? 'HORIZONTAL' : 'VERTICAL', padding: /** @type {[number, number, number, number]} */ (padding.map(round)) };
+  /** @type {import('../snapshot/format.js').FlexLayout} */
+  const layout = { mode: row ? 'HORIZONTAL' : 'VERTICAL', padding: paddingOf(shape) };
   // As in CSS: a row's gap between items is the column gap, the gap between its wrapped lines the row gap. A gap shows
   // only between two laid-out children; space-between spreads them, so the gap follows the width.
   const laidOut = (shape.shapes ?? []).map((id) => objects[id]).filter((c) => c && !c.hidden && !c.layoutItemAbsolute);
@@ -230,6 +234,40 @@ function layoutOf(shape, objects) {
     if (shape.layoutJustifyContent !== 'space-between') layout.gap = round(row ? columnGap : rowGap);
     if (shape.layoutWrapType === 'wrap') layout.crossGap = round(row ? rowGap : columnGap);
   }
+  return layout;
+}
+
+/**
+ * A layout's padding, top, right, bottom, left. A simple padding gives p1 to top and bottom, p2 to right and left
+ * (layout.cljc `paddings`).
+ * @param {PenpotShape} shape
+ * @returns {[number, number, number, number]}
+ */
+function paddingOf(shape) {
+  const { p1 = 0, p2 = 0, p3 = 0, p4 = 0 } = shape.layoutPadding ?? {};
+  const padding = shape.layoutPaddingType === 'simple' ? [p1, p2, p1, p2] : [p1, p2, p3, p4];
+  return /** @type {[number, number, number, number]} */ (padding.map(round));
+}
+
+/** Content distributions that spread the tracks: the gap between them then follows the board's size. */
+const SPREAD = new Set(['space-between', 'space-around', 'space-evenly']);
+
+/**
+ * A grid layout: its tracks and gaps. Penpot's gaps are CSS's: the column gap between columns, the row gap between
+ * rows. Justify-content spreads the columns and align-content the rows, widening their gap (layout_data.cljc
+ * `calc-layout-data`), so a spread axis records no gap. A gap shows only between two tracks, empty or not.
+ * @param {PenpotShape} shape a board with `layout: "grid"`
+ * @returns {import('../snapshot/format.js').GridLayout | Unsupported}
+ */
+function gridOf(shape) {
+  const columns = (shape.layoutGridColumns ?? []).length;
+  const rows = (shape.layoutGridRows ?? []).length;
+  if (columns === 0 || rows === 0) return { unsupported: 'grid layout without columns or rows' };
+  /** @type {import('../snapshot/format.js').GridLayout} */
+  const layout = { mode: 'GRID', columns, rows, padding: paddingOf(shape) };
+  const { rowGap = 0, columnGap = 0 } = shape.layoutGap ?? {};
+  if (columns >= 2 && !SPREAD.has(shape.layoutJustifyContent ?? '')) layout.columnGap = round(columnGap);
+  if (rows >= 2 && !SPREAD.has(shape.layoutAlignContent ?? '')) layout.rowGap = round(rowGap);
   return layout;
 }
 

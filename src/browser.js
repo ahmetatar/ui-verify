@@ -8,8 +8,10 @@
  *   first family, null when the element shows no characters to try it on. faceWeights: the weights of the page's web
  *   font faces for that family that did not fail to load, null when the page declares none (a font of the system)
  * @typedef {{ status: 'ok', box: Rect, backgroundColor: string, backgroundImage: string, radii: string[],
- *   padding: string[], rowGap: string, columnGap: string, children: Rect[], texts: RawText[] }} RawElement children: the
- *   boxes of its rendered element children in the flow (not absolutely or fixed positioned), in document order
+ *   padding: string[], rowGap: string, columnGap: string, display: string, gridColumns: string, gridRows: string,
+ *   children: Rect[], texts: RawText[] }} RawElement children: the boxes of its rendered element children in the flow
+ *   (not absolutely or fixed positioned), in document order. gridColumns, gridRows: grid-template-columns and -rows as
+ *   computed, which on a grid lists every track's size
  * @typedef {{ status: 'missing' } | { status: 'hidden' } | { status: 'many', count: number }} Absent
  * @typedef {{ viewportWidth: number, frame: Absent | { status: 'ok' } | null,
  *   elements: Record<string, RawElement | Absent> }} RawMeasurement
@@ -125,6 +127,9 @@ export async function measureInPage({ ids, frame }) {
       padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft],
       rowGap: cs.rowGap,
       columnGap: cs.columnGap,
+      display: cs.display,
+      gridColumns: cs.gridTemplateColumns,
+      gridRows: cs.gridTemplateRows,
       children: [...el.children]
         .filter((c) => rendered(c) && !['absolute', 'fixed'].includes(getComputedStyle(c).position))
         .map((c) => {

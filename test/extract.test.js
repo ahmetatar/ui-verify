@@ -151,8 +151,12 @@ test('a frame id the response lacks is a design error', () => {
   assert.throws(() => buildSnapshot(fixture('figma/login-desktop.nodes.json'), { ...OPTIONS, nodeId: '99:9' }), /the file has no node 99:9/);
 });
 
-test('layout: GRID is unsupported, NONE gives none', () => {
-  assert.deepEqual(build((doc) => { find(doc, '12:2').layoutMode = 'GRID'; }).elements['login-card'].layout, { unsupported: 'GRID layout' });
+test('layout: GRID gives its tracks, padding and gaps where two tracks meet; NONE gives none', () => {
+  const grid = (/** @type {object} */ fields) => build((doc) => { Object.assign(find(doc, '12:2'), { layoutMode: 'GRID', gridColumnGap: 8, gridRowGap: 4 }, fields); }).elements['login-card'].layout;
+  assert.deepEqual(grid({ gridColumnCount: 2, gridRowCount: 3 }), { mode: 'GRID', columns: 2, rows: 3, padding: [32, 32, 32, 32], columnGap: 8, rowGap: 4 });
+  assert.deepEqual(grid({ gridColumnCount: 1, gridRowCount: 1 }), { mode: 'GRID', columns: 1, rows: 1, padding: [32, 32, 32, 32] });
+  assert.deepEqual(grid({ gridColumnCount: 2 }), { unsupported: 'GRID layout without column or row counts' });
+  assert.deepEqual(build((doc) => { find(doc, '12:2').layoutMode = 'MASONRY'; }).elements['login-card'].layout, { unsupported: 'MASONRY layout' });
   assert.equal(build((doc) => { find(doc, '12:2').layoutMode = 'NONE'; }).elements['login-card'].layout, undefined);
 });
 

@@ -1,0 +1,100 @@
+{
+  "measured": "2026-12-20",
+  "penpot": "2.20.1",
+  "templates": [
+    {
+      "name": "Flex Layout Playground v2.0",
+      "pages": 13,
+      "boards": 59,
+      "elements": 5589
+    },
+    {
+      "name": "Black-&-White-Mobile-Templates",
+      "pages": 3,
+      "boards": 14,
+      "elements": 956
+    },
+    {
+      "name": "Pencil | Penpot Design System",
+      "pages": 41,
+      "boards": 345,
+      "elements": 16223
+    },
+    {
+      "name": "Plants-app",
+      "pages": 3,
+      "boards": 20,
+      "elements": 1749
+    }
+  ],
+  "crashes": 0,
+  "invalid": 0,
+  "unsupported": {
+    "text: mixed text styles": 77,
+    "fill: gradient fill": 434,
+    "fill: 2 visible fills": 8,
+    "text.color: 2 visible fills": 25,
+    "text.color: gradient fill": 11,
+    "fill: image fill": 153,
+    "fill: 3 visible fills": 3
+  },
+  "compared": {
+    "fill": {
+      "compared": 13160,
+      "agree": 13160
+    },
+    "radius": {
+      "compared": 13516,
+      "agree": 13516
+    },
+    "layout.padding": {
+      "compared": 7435,
+      "agree": 7435
+    },
+    "layout.mode": {
+      "compared": 7435,
+      "agree": 7435
+    },
+    "layout.gap": {
+      "compared": 3656,
+      "agree": 3656
+    },
+    "box.width": {
+      "compared": 13531,
+      "agree": 13531
+    },
+    "box.height": {
+      "compared": 13426,
+      "agree": 13426
+    },
+    "text.fontFamily": {
+      "compared": 3968,
+      "agree": 3968
+    },
+    "text.fontSize": {
+      "compared": 3968,
+      "agree": 3968
+    },
+    "text.fontWeight": {
+      "compared": 3968,
+      "agree": 3968
+    },
+    "text.lineHeight": {
+      "compared": 3968,
+      "agree": 3968
+    },
+    "text.color": {
+      "compared": 3919,
+      "agree": 3919
+    },
+    "radius (CSS with r3 and r4 swapped)": {
+      "compared": 369,
+      "agree": 369
+    },
+    "layout.crossGap": {
+      "compared": 21,
+      "agree": 21
+    }
+  },
+  "differences": {}
+}

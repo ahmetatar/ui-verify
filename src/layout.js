@@ -68,6 +68,34 @@ export function runs(children) {
   return { row, column };
 }
 
+/**
+ * How many tracks a grid has, from its computed grid-template-columns or -rows: on a grid the browser lists every
+ * track's size, after any line names in brackets. Null when the element is not a grid, or lists no tracks.
+ * @param {string} display @param {string} template
+ */
+export function tracks(display, template) {
+  if (display !== 'grid' && display !== 'inline-grid') return null;
+  const sizes = template.replace(/\[[^\]]*\]/g, ' ').trim();
+  if (sizes === '' || sizes === 'none') return null;
+  // A size may hold spaces inside parentheses, as minmax(0px, 1fr); those are not separate tracks.
+  let depth = 0;
+  let count = 0;
+  let inToken = false;
+  for (const ch of sizes) {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    if (/\s/.test(ch) && depth === 0) inToken = false;
+    else if (!inToken) { inToken = true; count++; }
+  }
+  return count;
+}
+
+/** How many different positions `values` holds, those within Chromium's layout unit of each other counting as one. */
+export function distinct(/** @type {number[]} */ values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted.filter((v, i) => i === 0 || v - sorted[i - 1] > LAYOUT_EPS).length;
+}
+
 /** The failure for a bad option: a mistake in the test, not in the UI. */
 export class OptionError extends TypeError {}
 
@@ -223,14 +251,39 @@ export function compareElement(id, expected, actual, { tolerance, checks, boxRea
         const got = /** @type {number[]} */ (padding);
         if (got.some((p, i) => Math.abs(p - layout.padding[i]) > NOISE)) fail('layout.padding', `${show(got.map(round))}, expected ${show(layout.padding)}`, { expected: layout.padding, actual: got.map(round) });
       }
-      // The gap runs along the layout's direction: column-gap for a row, row-gap for a column.
-      const [main, cross] = layout.mode === 'HORIZONTAL' ? [actual.columnGap, actual.rowGap] : [actual.rowGap, actual.columnGap];
-      for (const [property, raw, want] of /** @type {const} */ ([['layout.gap', main, layout.gap], ['layout.crossGap', cross, layout.crossGap]])) {
-        if (want === undefined) continue;
+      /** @param {string} property @param {string} raw @param {number | undefined} want */
+      const gapIs = (property, raw, want) => {
+        if (want === undefined) return;
         const gap = parsePx(raw);
         if (gap === null) inconclusive(property, `cannot read ${JSON.stringify(raw)} in px`);
         else exact(property, gap, want);
+      };
+      if (layout.mode === 'GRID') {
+        gapIs('layout.columnGap', actual.columnGap, layout.columnGap);
+        gapIs('layout.rowGap', actual.rowGap, layout.rowGap);
+        for (const [property, template, axis, want] of /** @type {const} */ ([
+          ['layout.columns', actual.gridColumns, 'x', layout.columns], ['layout.rows', actual.gridRows, 'y', layout.rows]])) {
+          const count = tracks(actual.display, template);
+          if (count !== null) {
+            checked++;
+            if (count !== want) fail(property, `${count}, expected ${want}`, { expected: want, actual: count });
+            continue;
+          }
+          // Not a CSS grid: the children still show the tracks, each starting at one. Fewer starts than tracks can be
+          // empty tracks, so only more starts than tracks is a difference.
+          const starts = distinct(actual.children.map((c) => c[axis]));
+          if (starts < want) inconclusive(property, `not a CSS grid, and its children start at ${starts} ${axis === 'x' ? 'column' : 'row'} position${starts === 1 ? '' : 's'}; the design has ${want} tracks, some may be empty`);
+          else {
+            checked++;
+            if (starts > want) fail(property, `not a CSS grid, and its children start at ${starts} ${axis === 'x' ? 'column' : 'row'} positions, expected ${want}`, { expected: want, actual: starts });
+          }
+        }
+        return { findings, checked };
       }
+      // The gap runs along the layout's direction: column-gap for a row, row-gap for a column.
+      const [main, cross] = layout.mode === 'HORIZONTAL' ? [actual.columnGap, actual.rowGap] : [actual.rowGap, actual.columnGap];
+      gapIs('layout.gap', main, layout.gap);
+      gapIs('layout.crossGap', cross, layout.crossGap);
       // A gap is recorded only between two or more laid-out children, so only then does the direction show. It is
       // read from where the children sit, whatever CSS lays them out.
       if (layout.gap !== undefined || layout.crossGap !== undefined) {

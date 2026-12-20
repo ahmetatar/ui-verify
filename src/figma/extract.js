@@ -17,7 +17,8 @@ export { DesignError, markersIn } from '../snapshot/design.js';
  *   lineHeightUnit?: string, textAutoResize?: string }} FigmaTypeStyle
  * @typedef {{ id: string, name: string, type: string, visible?: boolean, children?: FigmaNode[],
  *   absoluteBoundingBox?: FigmaRect | null, fills?: FigmaPaint[], cornerRadius?: number,
- *   rectangleCornerRadii?: number[], layoutMode?: string, layoutWrap?: string, primaryAxisAlignItems?: string,
+ *   rectangleCornerRadii?: number[], layoutMode?: string, gridColumnCount?: number, gridRowCount?: number,
+ *   gridColumnGap?: number, gridRowGap?: number, layoutWrap?: string, primaryAxisAlignItems?: string,
  *   itemSpacing?: number, counterAxisSpacing?: number, paddingTop?: number, paddingRight?: number,
  *   paddingBottom?: number, paddingLeft?: number, layoutPositioning?: string, style?: FigmaTypeStyle,
  *   characterStyleOverrides?: number[], styleOverrideTable?: Record<string, unknown>,
@@ -103,10 +104,23 @@ function textOf(node) {
 function layoutOf(node) {
   const mode = node.layoutMode;
   if (!mode || mode === 'NONE') return undefined;
-  if (mode !== 'HORIZONTAL' && mode !== 'VERTICAL') return { unsupported: `${mode} layout` };
   const { paddingTop: t = 0, paddingRight: r = 0, paddingBottom: b = 0, paddingLeft: l = 0 } = node;
-  /** @type {import('../snapshot/format.js').Layout} */
-  const layout = { mode, padding: [round(t), round(r), round(b), round(l)] };
+  /** @type {[number, number, number, number]} */
+  const padding = [round(t), round(r), round(b), round(l)];
+  if (mode === 'GRID') {
+    // gridColumnCount, gridRowCount, gridColumnGap, gridRowGap: Figma's REST spec (figma/rest-api-spec at af027cd,
+    // 2026-10-30); not recorded from a file yet. A gap shows only between two tracks.
+    const { gridColumnCount: columns, gridRowCount: rows } = node;
+    if (!Number.isInteger(columns) || !Number.isInteger(rows) || !columns || !rows || columns < 1 || rows < 1) return { unsupported: 'GRID layout without column or row counts' };
+    /** @type {import('../snapshot/format.js').GridLayout} */
+    const grid = { mode: 'GRID', columns, rows, padding };
+    if (columns >= 2) grid.columnGap = round(node.gridColumnGap ?? 0);
+    if (rows >= 2) grid.rowGap = round(node.gridRowGap ?? 0);
+    return grid;
+  }
+  if (mode !== 'HORIZONTAL' && mode !== 'VERTICAL') return { unsupported: `${mode} layout` };
+  /** @type {import('../snapshot/format.js').FlexLayout} */
+  const layout = { mode, padding };
   // A gap shows only between two laid-out children; with one, any gap draws the same, so none is recorded.
   // SPACE_BETWEEN spreads the children: the gap follows the width, so there is no fixed gap to compare.
   const laidOut = (node.children ?? []).filter((c) => c.visible !== false && c.layoutPositioning !== 'ABSOLUTE');
