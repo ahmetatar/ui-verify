@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
 ### Changed
 
 - Snapshots are version 2: `source` names its design tool, `{ "provider": "figma", "file", "node", "revision",
