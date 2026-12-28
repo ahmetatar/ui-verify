@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-28
+
 ### Changed
 
 - Snapshots are version 3, and versions 1 and 2 are refused: they do not say which borders, shadows, opacities and layers
