@@ -150,6 +150,8 @@ export function nameColors(snapshot, tokens) {
     /** @type {[string, Color | { unsupported: string } | undefined][]} */
     const colors = [['fill', element.fill], ['backdrop', element.backdrop]];
     if (element.text && !('unsupported' in element.text)) colors.push(['text.color', element.text.color]);
+    if (element.border && !('unsupported' in element.border)) colors.push(['border.color', element.border.color]);
+    if (Array.isArray(element.shadow)) element.shadow.forEach((s, i) => colors.push([`shadow[${i}].color`, s.color]));
     for (const [property, color] of colors) {
       if (!color || 'unsupported' in color) continue;
       const where = `${id} ${property}`;

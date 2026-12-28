@@ -18,7 +18,7 @@ test('the example snapshot is valid', () => {
 test('the top level', () => {
   assert.deepEqual(validateSnapshot(null), ['$: must be an object']);
   assert.deepEqual(validateSnapshot([]), ['$: must be an object']);
-  assert.deepEqual(errorsAfter((s) => { s.version = 3; }), ['$.version: must be 2 (or 1, the earlier format)']);
+  assert.deepEqual(errorsAfter((s) => { s.version = 4; }), ['$.version: must be 3']);
   assert.deepEqual(errorsAfter((s) => { delete s.frame; }), ['$.frame: is missing', '$.frame: must be an object']);
   assert.deepEqual(errorsAfter((s) => { s.extra = 1; }), ['$.extra: is not part of the format']);
 });
@@ -35,16 +35,30 @@ test('source and frame', () => {
   assert.deepEqual(errorsAfter((s) => { s.frame.height = '900'; }), ['$.frame.height: must be a number']);
 });
 
-test('version 1 (0.6.0 and before) is still valid, with its Figma source', () => {
-  /** @param {any} s */
-  const toV1 = (s) => {
-    s.version = 1;
-    s.source = { fileKey: 'AbC123', nodeId: '12:1', fileVersion: '2154887960', fetchedAt: '2026-12-18T09:00:00Z' };
-  };
-  assert.deepEqual(errorsAfter(toV1), []);
-  assert.deepEqual(errorsAfter((s) => { toV1(s); s.source.fileVersion = ''; }), ['$.source.fileVersion: must be a non-empty string']);
-  assert.deepEqual(errorsAfter((s) => { toV1(s); s.source.provider = 'figma'; }), ['$.source.provider: is not part of the format']);
-  assert.deepEqual(errorsAfter((s) => { s.source = { fileKey: 'AbC123', nodeId: '12:1', fileVersion: '1', fetchedAt: '2026-12-18T09:00:00Z' }; }).length > 0, true);
+test('versions 1 and 2 are refused: they do not say what they leave out', () => {
+  for (const version of [1, 2]) {
+    assert.deepEqual(errorsAfter((s) => { s.version = version; delete s.uncovered; delete s.repeats; }), [
+      `$.version: ${version} is an earlier format, which does not record borders, shadows, opacity or the layers it leaves out: take a new snapshot`,
+    ]);
+  }
+});
+
+test('uncovered and repeats are required, each entry whole', () => {
+  assert.deepEqual(errorsAfter((s) => { delete s.uncovered; delete s.repeats; }), ['$.uncovered: is missing', '$.repeats: is missing']);
+  assert.deepEqual(errorsAfter((s) => { s.uncovered = [{ nodeId: '1:1', name: '', kind: 'graphic' }]; s.repeats = [{ nodeId: '1:2', name: 'Row', of: '1:1' }]; }), []);
+  assert.deepEqual(errorsAfter((s) => { s.uncovered = [{ nodeId: '1:1', name: 'x', kind: 'box' }]; }), ['$.uncovered[0].kind: must be one of text, image, graphic']);
+  assert.deepEqual(errorsAfter((s) => { s.repeats = [{ nodeId: '1:1', name: 'x' }]; }), ['$.repeats[0].of: is missing', '$.repeats[0].of: must be a non-empty string']);
+});
+
+test('border, shadow, opacity and effect', () => {
+  const button = (/** @type {object} */ fields) => errorsAfter((s) => { Object.assign(s.elements['login-button'], fields); });
+  const color = { value: '#00000040' };
+  assert.deepEqual(button({ border: { width: [0, 0, 1, 0], color }, shadow: [{ inset: true, x: 0, y: -1, blur: 2, spread: -3, color }], opacity: 0.5, effect: { unsupported: 'LAYER_BLUR' } }), []);
+  assert.deepEqual(button({ border: { width: -1, color } }), [`${BTN}.border.width: must be 0 or more`]);
+  assert.deepEqual(button({ shadow: [] }), [`${BTN}.shadow: must be an array of at least one shadow`]);
+  assert.deepEqual(button({ shadow: [{ inset: false, x: 0, y: 0, blur: -1, spread: 0, color }] }), [`${BTN}.shadow[0].blur: must be 0 or more`, `${BTN}.shadow[0].inset: must be true, or left out`]);
+  assert.deepEqual(button({ opacity: 1.5 }), [`${BTN}.opacity: must be a number from 0 to 1`]);
+  assert.deepEqual(button({ effect: 'blur' }), [`${BTN}.effect: must be an object`]);
 });
 
 test('elements: at least one, ids without whitespace', () => {
@@ -99,6 +113,7 @@ test('text', () => {
   assert.deepEqual(text((t) => { t.fontWeight = 1000; }), []);
   assert.deepEqual(text((t) => { t.lineHeight = 'auto'; }), [`${BTN}.text.lineHeight: must be a number`]);
   assert.deepEqual(text((t) => { t.color = { value: 'white' }; }), [`${BTN}.text.color.value: must be #RRGGBB or #RRGGBBAA, upper case`]);
+  assert.deepEqual(text((t) => { t.italic = 'no'; t.decoration = 'overline'; t.textAlign = 'start'; }), [`${BTN}.text.italic: must be true or false`, `${BTN}.text.decoration: must be one of none, underline, line-through`, `${BTN}.text.textAlign: must be one of left, center, right, justify`]);
   assert.deepEqual(text((t) => { delete t.fontFamily; }), [`${BTN}.text.fontFamily: is missing`, `${BTN}.text.fontFamily: must be a non-empty string`]);
 });
 

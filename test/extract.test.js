@@ -80,7 +80,7 @@ test('backdrop: the one opaque solid color behind an element with no fill, or no
 });
 
 test('elements come in the order of --ids', () => {
-  assert.deepEqual(Object.keys(build(undefined, ['legal-text', 'login-card'])), ['version', 'source', 'frame', 'elements']);
+  assert.deepEqual(Object.keys(build(undefined, ['legal-text', 'login-card'])), ['version', 'source', 'frame', 'elements', 'uncovered', 'repeats']);
   assert.deepEqual(Object.keys(build(undefined, ['legal-text', 'login-card']).elements), ['legal-text', 'login-card']);
 });
 

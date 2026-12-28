@@ -32,7 +32,7 @@ test('a case not as expected is marked so, for RESULTS.md', async () => {
 
 test('every check is the intended catcher of at least one mutation', () => {
   const caught = new Set(CASES.filter((c) => c.kind === 'mutation').map((c) => c.catches));
-  for (const check of ['box', 'fill', 'radius', 'text', 'layout', 'element', 'overflow', 'clipping', 'overlap', 'touch-target']) {
+  for (const check of ['box', 'fill', 'radius', 'text', 'layout', 'element', 'overflow', 'clipping', 'overlap', 'touch-target', 'border', 'shadow', 'opacity', 'effect', 'covered', 'image']) {
     assert.ok(caught.has(check), `no mutation for ${check}`);
   }
 });

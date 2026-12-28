@@ -2,7 +2,6 @@
 
 /**
  * @typedef {import('./snapshot/format.js').Snapshot} Snapshot
- * @typedef {import('./snapshot/format.js').SnapshotV1} SnapshotV1
  * @typedef {import('./snapshot/format.js').Source} Source
  * @typedef {import('./snapshot/format.js').Element} Element
  * @typedef {import('./layout.js').Finding} Finding
@@ -11,4 +10,5 @@
  */
 export { SNAPSHOT_VERSION, validateSnapshot } from './snapshot/format.js';
 export { checkLayout, DEFAULT_TOLERANCE, expectLayout } from './layout.js';
+export { writeReview } from './review.js';
 export { checkLayoutDefects, expectNoLayoutDefects, MIN_TARGET } from './defects.js';

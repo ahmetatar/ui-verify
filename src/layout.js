@@ -2,14 +2,14 @@
 
 import { readFile } from 'node:fs/promises';
 import { measureInPage } from './browser.js';
-import { firstFamily, parseColor, parsePx } from './css.js';
+import { firstFamily, parseColor, parsePx, parseShadows } from './css.js';
 import { formatReport } from './report.js';
 import { validateSnapshot } from './snapshot/format.js';
 
 /**
- * @typedef {import('./snapshot/format.js').Snapshot | import('./snapshot/format.js').SnapshotV1} Snapshot either version
+ * @typedef {import('./snapshot/format.js').Snapshot} Snapshot
  * @typedef {import('./snapshot/format.js').Element} Element
- * @typedef {'box' | 'fill' | 'radius' | 'text' | 'layout'} Check
+ * @typedef {'box' | 'fill' | 'radius' | 'text' | 'layout' | 'border' | 'shadow' | 'opacity' | 'effect'} Check
  * @typedef {{ id: string | null, property: string, status: 'fail' | 'inconclusive', message: string,
  *   expected?: unknown, actual?: unknown, token?: string }} Finding
  * @typedef {{ tolerance?: number, frame?: string, only?: readonly string[], checks?: readonly Check[],
@@ -17,7 +17,7 @@ import { validateSnapshot } from './snapshot/format.js';
  * @typedef {{ findings: Finding[], checked: number, elements: number, frame: string }} LayoutResult
  */
 
-export const CHECKS = /** @type {const} */ (['box', 'fill', 'radius', 'text', 'layout']);
+export const CHECKS = /** @type {const} */ (['box', 'fill', 'radius', 'text', 'layout', 'border', 'shadow', 'opacity', 'effect']);
 
 /**
  * The px a box may differ from the design unless the test says otherwise: the smallest whole px over the largest
@@ -94,6 +94,63 @@ export function tracks(display, template) {
 export function distinct(/** @type {number[]} */ values) {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted.filter((v, i) => i === 0 || v - sorted[i - 1] > LAYOUT_EPS).length;
+}
+
+/** Whether a color #RRGGBB(AA) shows at all. @param {string} color */
+const shows = (color) => !/^#[0-9A-F]{6}00$/.test(color);
+
+/** @typedef {{ widths: number[], color: string, style: string }} Line widths top, right, bottom, left */
+
+/**
+ * The line an element draws around its box: its border, else its outline, else a shadow ring (no offset, no blur) when
+ * the design has a line there. Null when it draws none.
+ * @param {import('./browser.js').RawElement} actual
+ * @param {import('./css.js').CssShadow[] | null} shadows
+ * @param {boolean} wanted whether the design draws a line
+ * @returns {{ line: Line | null, ring?: import('./css.js').CssShadow } | { unreadable: string }}
+ */
+export function lineOf(actual, shadows, wanted) {
+  const sides = actual.borders.map((b) => ({ width: parsePx(b.width) ?? 0, style: b.style, color: parseColor(b.color), raw: b.color }))
+    .map((b) => (['none', 'hidden'].includes(b.style) ? { ...b, width: 0 } : b));
+  const unread = sides.find((b) => b.width > 0 && b.color === null);
+  if (unread) return { unreadable: unread.raw };
+  const drawn = sides.filter((b) => b.width > 0 && shows(/** @type {string} */ (b.color)));
+  if (drawn.length > 0) {
+    return { line: {
+      widths: sides.map((b) => (drawn.includes(b) ? b.width : 0)),
+      color: [...new Set(drawn.map((b) => b.color))].join(', '),
+      style: [...new Set(drawn.map((b) => b.style))].join(', '),
+    } };
+  }
+  // `auto` is the browser's own focus ring.
+  const { width, style, color } = actual.outline;
+  if (!['none', 'auto'].includes(style) && (parsePx(width) ?? 0) > 0) {
+    const value = parseColor(color);
+    if (value === null) return { unreadable: color };
+    if (shows(value)) return { line: { widths: Array(4).fill(parsePx(width)), color: value, style } };
+  }
+  const ring = wanted ? shadows?.find((s) => s.x === 0 && s.y === 0 && s.blur === 0 && s.spread > 0) : undefined;
+  if (ring) return { line: { widths: Array(4).fill(ring.spread), color: ring.color, style: 'solid' }, ring };
+  return { line: null };
+}
+
+/** A shadow as CSS writes it. @param {{ inset?: boolean, x: number, y: number, blur: number, spread: number }} s @param {string} color */
+const shadowText = (s, color) => `${s.inset ? 'inset ' : ''}${[s.x, s.y, s.blur, s.spread].map((n) => `${round(n)}px`).join(' ')} ${color}`;
+
+/**
+ * Whether the text's lines sit as `want` says. Read from where they are, whatever CSS puts them there; where no line
+ * leaves room, every alignment draws the same.
+ * @param {import('./browser.js').RawText} t @param {'left' | 'center' | 'right' | 'justify'} want @param {number} tolerance
+ * @returns {{ ok: boolean, actual: string }}
+ */
+export function alignment(t, want, tolerance) {
+  const rtl = t.direction === 'rtl';
+  const css = { start: rtl ? 'right' : 'left', end: rtl ? 'left' : 'right' }[t.textAlign] ?? t.textAlign.replace('-webkit-', '');
+  if (want === 'justify' || !t.slack) return { ok: css === want, actual: css };
+  const { left, right } = t.slack;
+  if (left + right <= tolerance) return { ok: true, actual: want };
+  const ok = { left: left <= tolerance, right: right <= tolerance, center: Math.abs(left - right) <= tolerance }[want];
+  return { ok, actual: ok ? want : `${round(left)}px of room on the left and ${round(right)}px on the right` };
 }
 
 /** The failure for a bad option: a mistake in the test, not in the UI. */
@@ -233,10 +290,82 @@ export function compareElement(id, expected, actual, { tolerance, checks, boxRea
         if (lh === null) inconclusive('text.lineHeight', `cannot read ${JSON.stringify(t.lineHeight)}`);
         else exact('text.lineHeight', lh, text.lineHeight);
       }
+      const spacing = parsePx(t.letterSpacing);
+      if (spacing === null) inconclusive('text.letterSpacing', `cannot read ${JSON.stringify(t.letterSpacing)}`);
+      else exact('text.letterSpacing', spacing, text.letterSpacing);
+      checked += 2;
+      const italic = t.fontStyle !== 'normal';
+      if (italic !== text.italic) fail('text.italic', `${italic ? 'italic' : 'upright'}, expected ${text.italic ? 'italic' : 'upright'}`, { expected: text.italic, actual: italic });
+      const decoration = t.decoration.join(' ') || 'none';
+      if (decoration !== text.decoration) fail('text.decoration', `${decoration}, expected ${text.decoration}`, { expected: text.decoration, actual: decoration });
+      if (text.textAlign) {
+        checked++;
+        const align = alignment(t, text.textAlign, tolerance);
+        if (!align.ok) fail('text.textAlign', `${align.actual}, expected ${text.textAlign}`, { expected: text.textAlign, actual: align.actual });
+      }
       if (text.color) {
         if (isUnsupported(text.color)) inconclusive('text.color', `the snapshot cannot compare it (${text.color.unsupported})`);
         else sameColor('text.color', t.color, text.color);
       }
+    }
+  }
+
+  const shadows = parseShadows(actual.boxShadow);
+  const line = lineOf(actual, shadows, expected.border !== undefined);
+  if (checks.has('border')) {
+    const border = expected.border;
+    if (border && isUnsupported(border)) inconclusive('border', `the snapshot cannot compare it (${border.unsupported})`);
+    else if ('unreadable' in line) inconclusive('border', `cannot read the color ${JSON.stringify(line.unreadable)}`);
+    else {
+      checked++;
+      const shown = (/** @type {number[]} */ w) => `${show(w.every((n) => n === w[0]) ? round(w[0]) : w.map(round))}px`;
+      const got = line.line && `${shown(line.line.widths)} ${line.line.style} ${line.line.color}`;
+      if (!border) {
+        if (got) fail('border', `${got}, expected none`, { expected: 'none', actual: got });
+      } else {
+        const want = Array.isArray(border.width) ? border.width : /** @type {number[]} */ (Array(4).fill(border.width));
+        const expectedText = `${shown(want)} solid ${border.color.value}`;
+        // The browser draws a border in whole device pixels: 1.5px as 1px on a 1x screen.
+        const same = (/** @type {number} */ g, /** @type {number} */ w) => Math.abs(g - w) <= NOISE || (!Number.isInteger(w) && g === Math.floor(w)) || (w > 0 && w < 1 && g === 1);
+        const ok = line.line && line.line.widths.every((g, i) => same(g, want[i])) && line.line.style === 'solid' && line.line.color === border.color.value;
+        const token = border.color.token;
+        if (!ok) fail('border', `${got ?? 'none'}, expected ${expectedText}${token ? ` (${token})` : ''}`, { expected: expectedText, actual: got ?? 'none', ...(token ? { token } : {}) });
+      }
+    }
+  }
+
+  if (checks.has('shadow')) {
+    const shadow = expected.shadow;
+    if (shadow && isUnsupported(shadow)) inconclusive('shadow', `the snapshot cannot compare it (${shadow.unsupported})`);
+    else if (shadows === null) inconclusive('shadow', `cannot read ${JSON.stringify(actual.boxShadow)}`);
+    else if (actual.filter.includes('drop-shadow(')) inconclusive('shadow', `the page draws it with a filter (${actual.filter}); box-shadow can be compared`);
+    else {
+      checked++;
+      const ring = 'ring' in line ? line.ring : undefined;
+      // Their order only shows where two overlap in different colors, and the design tools and CSS list them differently.
+      const got = shadows.filter((s) => s !== ring).map((s) => shadowText(s, s.color)).sort();
+      const want = (shadow ?? []).map((s) => shadowText(s, s.color.value)).sort();
+      if (got.join() !== want.join()) {
+        const tokens = [...new Set((shadow ?? []).map((s) => s.color.token).filter(Boolean))];
+        const [gotText, wantText] = [got, want].map((l) => l.join(', ') || 'none');
+        fail('shadow', `${gotText}, expected ${wantText}${tokens.length > 0 ? ` (${tokens.join(', ')})` : ''}`, { expected: wantText, actual: gotText });
+      }
+    }
+  }
+
+  if (checks.has('opacity')) {
+    const opacity = expected.opacity ?? 1;
+    if (typeof opacity !== 'number') inconclusive('opacity', `the snapshot cannot compare it (${opacity.unsupported})`);
+    else exact('opacity', actual.opacity, opacity);
+  }
+
+  if (checks.has('effect')) {
+    // A drop-shadow() is the shadow check's.
+    const filters = [actual.filter.replace(/drop-shadow\((?:[^()]|\([^()]*\))*\)/g, '').trim(), actual.backdropFilter].filter((f) => f !== 'none' && f !== '');
+    if (expected.effect) inconclusive('effect', `the snapshot cannot compare it (${expected.effect.unsupported})`);
+    else {
+      checked++;
+      if (filters.length > 0) fail('effect', `${filters.join(', ')}, expected none`, { expected: 'none', actual: filters.join(', ') });
     }
   }
 

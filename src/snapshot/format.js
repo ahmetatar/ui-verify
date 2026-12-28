@@ -10,7 +10,11 @@
  * @typedef {{ x: number, y: number, width: number, height: number, heightFixed?: boolean }} Box
  * @typedef {number | [number, number, number, number]} Radius corners top-left, top-right, bottom-right, bottom-left
  * @typedef {{ fontFamily: string, fontSize: number, fontWeight: number, lineHeight: number | 'normal',
- *   color?: Color | Unsupported }} Text
+ *   letterSpacing: number, italic: boolean, decoration: 'none' | 'underline' | 'line-through',
+ *   textAlign?: 'left' | 'center' | 'right' | 'justify', color?: Color | Unsupported }} Text textAlign: only on a text
+ *   layer wider than its words can make it (elsewhere the alignment shows nothing), never on a container's one text
+ * @typedef {{ width: number | [number, number, number, number], color: Color }} Border width top, right, bottom, left
+ * @typedef {{ inset?: true, x: number, y: number, blur: number, spread: number, color: Color }} Shadow as CSS's box-shadow
  * @typedef {{ mode: 'HORIZONTAL' | 'VERTICAL', gap?: number, crossGap?: number,
  *   padding: [number, number, number, number] }} FlexLayout padding top, right, bottom, left
  * @typedef {{ mode: 'GRID', columns: number, rows: number, columnGap?: number, rowGap?: number,
@@ -18,20 +22,23 @@
  *   recorded only where two tracks meet and the design does not spread them
  * @typedef {FlexLayout | GridLayout} Layout
  * @typedef {{ nodeId: string, box: Box | Unsupported, fill?: Color | Unsupported, radius?: Radius | Unsupported,
- *   text?: Text | Unsupported, layout?: Layout | Unsupported, backdrop?: Color }} Element backdrop: with no fill, the
- *   color seen behind the element in the design
+ *   text?: Text | Unsupported, layout?: Layout | Unsupported, backdrop?: Color, border?: Border | Unsupported,
+ *   shadow?: Shadow[] | Unsupported, opacity?: number | Unsupported, effect?: Unsupported }} Element backdrop: with no
+ *   fill, the color seen behind the element in the design. No border, shadow or effect: the design draws none; no
+ *   opacity: it is opaque. opacity: its layers' multiplied, up to the frame. effect: a blur or another effect, which
+ *   CSS cannot be compared with
+ * @typedef {{ nodeId: string, name: string, kind: 'text' | 'image' | 'graphic' }} Uncovered a visible layer no element
+ *   of the snapshot stands for: what a test of this snapshot says nothing about
+ * @typedef {{ nodeId: string, name: string, of: string }} Repeat a further instance of the component `of` (a node id)
+ *   beside it, such as a list's second row: only the first one's layers are listed as uncovered
  * @typedef {{ provider: string, file: string, node: string, revision?: string, fetchedAt: string }} Source where the
  *   frame was read: the design tool (`figma`), its id for the file and the frame, the file's revision when the tool has
  *   one, and when
- * @typedef {{ fileKey: string, nodeId: string, fileVersion: string, fetchedAt: string }} SourceV1 a version 1 source,
- *   always Figma's
- * @typedef {{ version: 2, source: Source, frame: { name: string, width: number, height: number },
- *   elements: Record<string, Element> }} Snapshot
- * @typedef {{ version: 1, source: SourceV1, frame: { name: string, width: number, height: number },
- *   elements: Record<string, Element> }} SnapshotV1 written by 0.6.0 and before; still read, never written
+ * @typedef {{ version: 3, source: Source, frame: { name: string, width: number, height: number },
+ *   elements: Record<string, Element>, uncovered: Uncovered[], repeats: Repeat[] }} Snapshot
  */
 
-export const SNAPSHOT_VERSION = 2;
+export const SNAPSHOT_VERSION = 3;
 
 const HEX = /^#[0-9A-F]{6}([0-9A-F]{2})?$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
@@ -46,7 +53,8 @@ const isText = (v) => typeof v === 'string' && v.length > 0;
 
 /**
  * Checks a parsed snapshot against the format.
- * Version 1 (0.6.0 and before) is still valid; it differs only in `source`.
+ * Versions 1 and 2 (0.7.0 and before) are refused: they do not say which borders, shadows, opacities and layers they
+ * left out, so a check of one would pass over them silently.
  * @param {unknown} value
  * @returns {string[]} one message per problem, each starting with the JSON path; empty when the snapshot is valid
  */
@@ -80,6 +88,11 @@ export function validateSnapshot(value) {
   /** @param {string} path @param {unknown} v */
   const text = (path, v) => {
     if (!isText(v)) fail(path, 'must be a non-empty string');
+  };
+
+  /** @param {string} path @param {unknown} v @param {string[]} values */
+  const oneOf = (path, v, values) => {
+    if (typeof v !== 'string' || !values.includes(v)) fail(path, `must be one of ${values.join(', ')}`);
   };
 
   /** @param {unknown} v @returns {boolean} */
@@ -125,7 +138,11 @@ export function validateSnapshot(value) {
 
   /** @param {string} path @param {unknown} v */
   const textStyle = (path, v) => {
-    if (!shape(path, v, ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight'], ['color'])) return;
+    if (!shape(path, v, ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'italic', 'decoration'], ['textAlign', 'color'])) return;
+    number(`${path}.letterSpacing`, v.letterSpacing);
+    if (typeof v.italic !== 'boolean') fail(`${path}.italic`, 'must be true or false');
+    oneOf(`${path}.decoration`, v.decoration, ['none', 'underline', 'line-through']);
+    if ('textAlign' in v) oneOf(`${path}.textAlign`, v.textAlign, ['left', 'center', 'right', 'justify']);
     text(`${path}.fontFamily`, v.fontFamily);
     number(`${path}.fontSize`, v.fontSize, 0);
     if (!isNumber(v.fontWeight) || v.fontWeight < 1 || v.fontWeight > 1000) fail(`${path}.fontWeight`, 'must be a number from 1 to 1000');
@@ -153,8 +170,37 @@ export function validateSnapshot(value) {
   };
 
   /** @param {string} path @param {unknown} v */
+  const border = (path, v) => {
+    if (!shape(path, v, ['width', 'color'])) return;
+    radius(`${path}.width`, v.width);
+    color(`${path}.color`, v.color);
+  };
+
+  /** @param {string} path @param {unknown} v */
+  const shadows = (path, v) => {
+    if (!Array.isArray(v) || v.length === 0) return fail(path, 'must be an array of at least one shadow');
+    v.forEach((s, i) => {
+      const at = `${path}[${i}]`;
+      if (!shape(at, s, ['x', 'y', 'blur', 'spread', 'color'], ['inset'])) return;
+      for (const key of ['x', 'y', 'spread']) number(`${at}.${key}`, s[key]);
+      number(`${at}.blur`, s.blur, 0);
+      color(`${at}.color`, s.color);
+      if ('inset' in s && s.inset !== true) fail(`${at}.inset`, 'must be true, or left out');
+    });
+  };
+
+  /** @param {string} path @param {unknown} v */
+  const opacity = (path, v) => {
+    if (!isNumber(v) || v < 0 || v > 1) fail(path, 'must be a number from 0 to 1');
+  };
+
+  /** @param {string} path @param {unknown} v */
   const element = (path, v) => {
-    if (!shape(path, v, ['nodeId', 'box'], ['fill', 'radius', 'text', 'layout', 'backdrop'])) return;
+    if (!shape(path, v, ['nodeId', 'box'], ['fill', 'radius', 'text', 'layout', 'backdrop', 'border', 'shadow', 'opacity', 'effect'])) return;
+    if ('border' in v) orUnsupported(`${path}.border`, v.border, border);
+    if ('shadow' in v) orUnsupported(`${path}.shadow`, v.shadow, shadows);
+    if ('opacity' in v) orUnsupported(`${path}.opacity`, v.opacity, opacity);
+    if ('effect' in v) unsupported(`${path}.effect`, v.effect);
     text(`${path}.nodeId`, v.nodeId);
     orUnsupported(`${path}.box`, v.box, box);
     if ('fill' in v) orUnsupported(`${path}.fill`, v.fill, color);
@@ -167,18 +213,16 @@ export function validateSnapshot(value) {
     }
   };
 
-  if (!shape('$', value, ['version', 'source', 'frame', 'elements'])) return errors;
-  const { version, source, frame, elements } = value;
-  if (version !== SNAPSHOT_VERSION && version !== 1) fail('$.version', `must be ${SNAPSHOT_VERSION} (or 1, the earlier format)`);
+  if (isObject(value) && (value.version === 1 || value.version === 2)) {
+    return [`$.version: ${value.version} is an earlier format, which does not record borders, shadows, opacity or the layers it leaves out: take a new snapshot`];
+  }
+  if (!shape('$', value, ['version', 'source', 'frame', 'elements', 'uncovered', 'repeats'])) return errors;
+  const { version, source, frame, elements, uncovered, repeats } = value;
+  if (version !== SNAPSHOT_VERSION) fail('$.version', `must be ${SNAPSHOT_VERSION}`);
 
-  const fields = version === 1 ? { required: ['fileKey', 'nodeId', 'fileVersion', 'fetchedAt'], optional: [] }
-    : { required: ['provider', 'file', 'node', 'fetchedAt'], optional: ['revision'] };
-  if (shape('$.source', source, fields.required, fields.optional)) {
-    for (const key of [...fields.required, ...fields.optional]) {
-      if (key === 'fetchedAt') {
-        if (typeof source.fetchedAt !== 'string' || !ISO_DATE.test(source.fetchedAt)) fail('$.source.fetchedAt', 'must be an ISO 8601 UTC time');
-      } else if (key in source) text(`$.source.${key}`, source[key]);
-    }
+  if (shape('$.source', source, ['provider', 'file', 'node', 'fetchedAt'], ['revision'])) {
+    for (const key of ['provider', 'file', 'node', 'revision']) if (key in source) text(`$.source.${key}`, source[key]);
+    if ('fetchedAt' in source && (typeof source.fetchedAt !== 'string' || !ISO_DATE.test(source.fetchedAt))) fail('$.source.fetchedAt', 'must be an ISO 8601 UTC time');
   }
   if (shape('$.frame', frame, ['name', 'width', 'height'])) {
     text('$.frame.name', frame.name);
@@ -193,6 +237,27 @@ export function validateSnapshot(value) {
       if (!ID.test(id)) fail(path, 'the id must not be empty or hold whitespace');
       element(path, el);
     }
+  }
+  /** @param {string} path @param {unknown} v @param {(path: string, item: unknown) => void} check */
+  const list = (path, v, check) => {
+    if (!Array.isArray(v)) fail(path, 'must be an array');
+    else v.forEach((item, i) => check(`${path}[${i}]`, item));
+  };
+  if ('uncovered' in value) {
+    list('$.uncovered', uncovered, (path, v) => {
+      if (!shape(path, v, ['nodeId', 'name', 'kind'])) return;
+      text(`${path}.nodeId`, v.nodeId);
+      if (typeof v.name !== 'string') fail(`${path}.name`, 'must be a string');
+      oneOf(`${path}.kind`, v.kind, ['text', 'image', 'graphic']);
+    });
+  }
+  if ('repeats' in value) {
+    list('$.repeats', repeats, (path, v) => {
+      if (!shape(path, v, ['nodeId', 'name', 'of'])) return;
+      text(`${path}.nodeId`, v.nodeId);
+      if (typeof v.name !== 'string') fail(`${path}.name`, 'must be a string');
+      text(`${path}.of`, v.of);
+    });
   }
   return errors;
 }

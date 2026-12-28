@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "source": {
     "provider": "penpot",
     "file": "250bbed6-231d-8173-8009-1fe4d97fb123",
@@ -114,5 +114,7 @@
       },
       "radius": 0
     }
-  }
+  },
+  "uncovered": [],
+  "repeats": []
 }

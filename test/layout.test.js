@@ -36,8 +36,9 @@ test('the page built from the design matches the recorded snapshot, but for what
   ]);
   // Per element, the comparisons the snapshot holds (box sides, fill or none, radius, 5 text values, padding, gaps,
   // direction): card 4+1+1+3, title 3+1+5, email 4+1+1+5+1, button 4+1+1+5+1, footer 4+1+1+3, hero 4+1,
-  // badge 4+1+1+5, legal 4+1.
-  assert.equal(result.checked, 9 + 9 + 12 + 12 + 9 + 5 + 11 + 5);
+  // badge 4+1+1+5, legal 4+1. Each of the 8 has border, shadow, opacity and effect; the 4 texts letter spacing, italic
+  // and decoration too, and the title its alignment.
+  assert.equal(result.checked, 9 + 9 + 12 + 12 + 9 + 5 + 11 + 5 + 8 * 4 + 4 * 3 + 1);
   await assert.rejects(expectLayout(page, SNAPSHOT, { tolerance: 0 }), /expectLayout: 0 failed, 2 inconclusive, in 8 elements of "Login \/ Desktop"\n {2}INCONCLUSIVE {2}hero-image fill/);
   await expectLayout(page, SNAPSHOT_PATH, { tolerance: 0, skip: SKIP });
   await page.close();
@@ -278,8 +279,9 @@ test('Penpot\'s own CSS export of a grid board matches the snapshot read from th
   try {
     const result = await checkLayout(page, fixture('snapshots/penpot-grid.recorded.json'), { tolerance: 0, frame: 'grid-board' });
     assert.deepEqual(result.findings.map((f) => `${f.status} ${f.message}`), []);
-    // box sides, fill, radius, then the layout: gallery padding, two gaps, columns, rows; spread padding, columns, rows
-    assert.equal(result.checked, (6 + 5) + (6 + 3) + 4 * 6);
+    // box sides, fill, radius, then the layout: gallery padding, two gaps, columns, rows; spread padding, columns, rows;
+    // and border, shadow, opacity and effect for each of the 6
+    assert.equal(result.checked, (6 + 5) + (6 + 3) + 4 * 6 + 6 * 4);
   } finally {
     await page.close();
   }
@@ -343,7 +345,7 @@ test('options.checks narrows every element; options.skip one element', async () 
 
 test('nothing compared is inconclusive, never a pass', async () => {
   assert.deepEqual(await findings('', { only: ['hero-image'], checks: ['text'] }), ['inconclusive nothing was compared for hero-image: the snapshot holds no value for the checks the options leave']);
-  assert.deepEqual(await findings('', { only: ['hero-image'], skip: { 'hero-image': ['box', 'fill', 'radius'] } }), ['inconclusive nothing was compared for hero-image: the snapshot holds no value for the checks the options leave']);
+  assert.deepEqual(await findings('', { only: ['hero-image'], skip: { 'hero-image': ['box', 'fill', 'radius', 'border', 'shadow', 'opacity', 'effect'] } }), ['inconclusive nothing was compared for hero-image: the snapshot holds no value for the checks the options leave']);
 });
 
 test('bad options and bad snapshots are the test\'s mistake: a TypeError before anything is measured', async () => {
@@ -355,6 +357,6 @@ test('bad options and bad snapshots are the test\'s mistake: a TypeError before 
   await assert.rejects(checkLayout(page, SNAPSHOT, { tolerance: 0, checks: /** @type {any} */ (['colour']) }), /unknown checks: colour/);
   await assert.rejects(checkLayout(page, SNAPSHOT, { only: [] }), { name: 'TypeError', message: /options.only is empty/ });
   await assert.rejects(checkLayout(page, SNAPSHOT, { checks: [] }), { name: 'TypeError', message: /options.checks is empty/ });
-  await assert.rejects(checkLayout(page, { ...SNAPSHOT, version: 3 }, { tolerance: 0 }), { name: 'TypeError', message: /not a valid snapshot:\n\$\.version: must be 2 \(or 1, the earlier format\)/ });
+  await assert.rejects(checkLayout(page, { ...SNAPSHOT, version: 2 }, { tolerance: 0 }), { name: 'TypeError', message: /not a valid snapshot:\n\$\.version: 2 is an earlier format/ });
   await page.close();
 });

@@ -62,6 +62,10 @@ export function intersect(a, b) {
   return width > 0 && height > 0 ? { x, y, width, height } : null;
 }
 
+/** Whether `b` shows inside `a`; a line has no height or no width. @param {Rect} a @param {Rect} b */
+export const touches = (a, b) => b.x < a.x + a.width && b.x + b.width > a.x - (b.width === 0 ? 1 : 0)
+  && b.y < a.y + a.height && b.y + b.height > a.y - (b.height === 0 ? 1 : 0);
+
 /** @param {Rect} outer @param {Rect} inner */
 export const contains = (outer, inner) => inner.x >= outer.x && inner.y >= outer.y
   && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
@@ -77,4 +81,69 @@ export function roundedCovers(box, r, inner) {
   const across = { x: box.x + r, y: box.y, width: box.width - 2 * r, height: box.height };
   const down = { x: box.x, y: box.y + r, width: box.width, height: box.height - 2 * r };
   return contains(across, inner) || contains(down, inner);
+}
+
+/**
+ * A layer as the coverage reads it, whatever the design tool. Only visible layers, inside the frame and its clips.
+ * `paintsBox`: it paints its own box (a fill, a stroke, a shadow), so it is more than the graphics in it.
+ * `component`: the component it is an instance of.
+ * @typedef {{ id: string, name: string, kind: 'text' | 'image' | 'graphic' | 'other', paintsBox: boolean,
+ *   component?: string, children: CoverLayer[] }} CoverLayer
+ */
+
+/**
+ * The visible texts, images and graphics of a frame that no named layer stands for. A named layer stands for itself;
+ * for its text when it holds exactly one (the snapshot has that text's style); and for its graphics when it is the
+ * graphic (an icon: nothing but graphics, and no paint of its own). It does not stand for whatever else it contains: a
+ * named card says nothing about an unnamed title in it. Graphics that belong together (an icon's paths) are one entry,
+ * the outermost layer that holds only them.
+ *
+ * Of several instances of one component beside each other (the rows of a list), only one is read: the first with a
+ * named layer, else the first. The others that name nothing are its repeats.
+ * @param {CoverLayer} frame @param {Set<string>} named the ids of the layers the snapshot has
+ * @returns {{ uncovered: import('./format.js').Uncovered[], repeats: import('./format.js').Repeat[] }}
+ */
+export function coverageOf(frame, named) {
+  /** @param {CoverLayer} layer @returns {CoverLayer[]} the layer and everything in it */
+  const all = (layer) => [layer, ...layer.children.flatMap(all)];
+  /** @param {CoverLayer} layer */
+  const holdsNamed = (layer) => all(layer).some((l) => named.has(l.id));
+  /** @param {CoverLayer} layer whether graphics are all it shows */
+  const isGraphic = (layer) => {
+    const kinds = new Set(all(layer).map((l) => l.kind));
+    return kinds.has('graphic') && !kinds.has('text') && !kinds.has('image');
+  };
+  /** @type {Set<string>} texts a named container stands for */
+  const read = new Set();
+  /** @type {import('./format.js').Repeat[]} */
+  const repeats = [];
+
+  /** @param {CoverLayer} layer @returns {import('./format.js').Uncovered[]} */
+  const visit = (layer) => {
+    const entry = (/** @type {'text' | 'image' | 'graphic'} */ kind) => ({ nodeId: layer.id, name: layer.name, kind });
+    if (named.has(layer.id)) {
+      if (isGraphic(layer) && !layer.paintsBox && !layer.children.some(holdsNamed)) return [];
+      const texts = all(layer).filter((l) => l.kind === 'text');
+      if (texts.length === 1) read.add(texts[0].id);
+      return children(layer);
+    }
+    if (layer.kind === 'text') return read.has(layer.id) ? [] : [entry('text')];
+    if (layer !== frame && isGraphic(layer) && !holdsNamed(layer)) return [entry('graphic')];
+    return [...(layer.kind === 'image' ? [entry('image')] : []), ...children(layer)];
+  };
+
+  /** @param {CoverLayer} layer */
+  const children = (layer) => layer.children.flatMap((child) => {
+    const same = child.component === undefined ? [child] : layer.children.filter((c) => c.component === child.component);
+    const first = same.find(holdsNamed) ?? same[0];
+    const before = repeats.length;
+    const found = visit(child);
+    if (child === first || holdsNamed(child) || found.length === 0) return found;
+    repeats.length = before; // the repeats inside a repeat are part of it
+    repeats.push({ nodeId: child.id, name: child.name, of: first.id });
+    return [];
+  });
+
+  const uncovered = visit(frame);
+  return { uncovered, repeats };
 }

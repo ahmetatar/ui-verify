@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "source": {
     "provider": "penpot",
     "file": "250bbed6-231d-8173-8009-1fe4d97fb123",
@@ -49,6 +49,10 @@
         "fontSize": 24,
         "fontWeight": 700,
         "lineHeight": 30,
+        "letterSpacing": 0,
+        "italic": false,
+        "decoration": "none",
+        "textAlign": "left",
         "color": {
           "value": "#111827"
         }
@@ -74,6 +78,9 @@
         "fontSize": 16,
         "fontWeight": 400,
         "lineHeight": 19.2,
+        "letterSpacing": 0,
+        "italic": false,
+        "decoration": "none",
         "color": {
           "value": "#6B7280"
         }
@@ -86,6 +93,12 @@
           12,
           16
         ]
+      },
+      "border": {
+        "width": 1,
+        "color": {
+          "value": "#D1D5DB"
+        }
       }
     },
     "login-button": {
@@ -106,6 +119,9 @@
         "fontSize": 16,
         "fontWeight": 600,
         "lineHeight": 24,
+        "letterSpacing": 0,
+        "italic": false,
+        "decoration": "none",
         "color": {
           "value": "#FFFFFF"
         }
@@ -178,6 +194,9 @@
         "fontSize": 12,
         "fontWeight": 700,
         "lineHeight": 18,
+        "letterSpacing": 0,
+        "italic": false,
+        "decoration": "none",
         "color": {
           "value": "#FFFFFF"
         }
@@ -199,5 +218,18 @@
         "value": "#FFFFFF"
       }
     }
-  }
+  },
+  "uncovered": [
+    {
+      "nodeId": "09d22670-2fa9-804b-8009-1fe7402014f9",
+      "name": "Sign up",
+      "kind": "text"
+    },
+    {
+      "nodeId": "09d22670-2fa9-804b-8009-1fe7401bf398",
+      "name": "Forgot",
+      "kind": "text"
+    }
+  ],
+  "repeats": []
 }

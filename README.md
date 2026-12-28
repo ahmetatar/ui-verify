@@ -16,7 +16,9 @@ sizes, colors, type and radii the design gives, and without layout defects (over
 - **Deterministic.** Every failure is a measured difference with one reason
   (`login-button box.width: 180, expected 160 ±2 (20 off)`). A similarity percentage is never a verdict.
 - **Cannot pass what it could not check.** A named element missing from the page or the snapshot fails as
-  inconclusive; it is never skipped.
+  inconclusive; it is never skipped. The snapshot lists what of the design it says nothing about (`uncovered`).
+- **A person looks once.** Whether it looks right is not measured: `ui-verify review` puts the design and the page side
+  by side for a person, again only when one of them changes.
 
 ## Install
 
@@ -45,11 +47,18 @@ test('login matches the design', async ({ page }) => {
 
 `expectLayout` compares each named element's box, fill (where the design paints none: transparent, or the color the design shows
 behind it), radius, text style (family, size, weight, line height,
-color) and auto layout (padding, gap, direction; a grid's tracks and gaps). A text the page shows in a fallback font fails too: a family the browser does
+letter spacing, italic, underline or strikethrough, alignment,
+color), border, shadows, opacity and auto layout (padding, gap, direction; a grid's tracks and gaps). Where the design draws no
+border, shadow or blur, the page must draw none. A border may be drawn as an outline or a shadow ring. A text the page shows in a fallback font fails too: a family the browser does
 not have, or a web font loaded without the weight the design uses. A missing, doubled or hidden element (`display: none`,
 `visibility: hidden`, `opacity: 0`), a color under a background image, and anything it cannot read, is
 **inconclusive** and fails the test too, as is a run that compared nothing. `expectNoLayoutDefects` looks at the named elements for sideways scroll,
-content past a clipping parent, cut text, overlaps and controls under 24×24 px.
+content past a clipping parent, cut text, overlaps, controls under 24×24 px, elements with something unnamed painted over most of
+them (`allowCovered` names those the design covers), and images that did not load or are stretched.
+
+Not checked: the words, which picture or icon is shown, hover and other states without a frame of their own, whatever the
+page adds without a `data-testid` (unless it covers a named element), and the alignment of a container's one text (name
+the text layer to check it).
 
 ## Commands
 
@@ -60,6 +69,11 @@ ui-verify figma snapshot --file AbC123 --node 12:1 --ids login-button,email-fiel
 
 ui-verify check e2e/design/*.json
 ```
+
+The snapshot's `uncovered` lists the visible texts, images and graphics no named layer stands for, and the command prints
+them. A named layer stands for itself, for the one text in it, and an icon for its paths; a named card does not stand for
+an unnamed title in it. Painted boxes without a name (a panel, a rectangle) are not listed. Of a component repeated beside
+itself (a list's rows) one is read, the first that names a layer; the others are listed as `repeats`.
 
 `--file` is the key in the Figma URL (`figma.com/design/<key>/…`), `--node` the frame's id (`node-id=12-1` in the URL;
 both `12-1` and `12:1` work). Commit the snapshot; tests read it, never Figma.
@@ -102,7 +116,8 @@ The link names the instance, the file, the page and the board. Without it, pass 
 `--board`; "Copy ID" in the board's menu gives the board's) and set `PENPOT_URL` for a self-hosted instance (default
 `https://design.penpot.app`; Penpot 2.12 or later). A color carries the name of the Penpot token applied to it, so a
 failing check names it; `--tokens` is Figma's only. The snapshot is the same format as Figma's and is checked the same
-way. A gradient or image fill and mixed text styles are unsupported, as with Figma.
+way. A gradient or image fill and mixed text styles are unsupported, as with Figma. There is no `penpot image`: Penpot's
+exporter takes a login session, not an access token. Export the board as a PNG in Penpot instead.
 
 ```sh
 ui-verify compare --url http://localhost:3000/login --snapshot e2e/design/login.json \
@@ -112,7 +127,18 @@ ui-verify compare --url http://localhost:3000/login --snapshot e2e/design/login.
 `compare` opens the page in Chromium at the frame's size and runs both checks, for a person or an evaluator outside
 the tests (`--json` for findings).
 
-A property the snapshot cannot compare with CSS (an image fill, mixed text styles) is written as
+```sh
+ui-verify review --url http://localhost:3000/login --snapshot e2e/design/login.json \
+  --design e2e/design/login.png --out review/login.png
+```
+
+`review` writes the design's image (`figma image`, or a PNG exported from Penpot) and the page side by side, and a record
+of what it shows (`review/login.json`, sha256 of each). Commit both: a pull request then shows the image to the person who
+approves it, and while neither side changes the file does not either. The same page drawn on another machine can differ in
+its text's pixels, which counts as a change. For a screen behind a login or other steps, call `writeReview(page,
+{ snapshot, design, out })` from a script once the page is there. It is never a pass or fail.
+
+A property the snapshot cannot compare with CSS (an image fill, mixed text styles, a dashed stroke, a blur) is written as
 `{ "unsupported": "<reason>" }`; a check that meets it is inconclusive, never a pass.
 
 Exit codes: 0 pass, 1 fail (a measured difference, an invalid snapshot, a layer the design lacks), 2 could not run,

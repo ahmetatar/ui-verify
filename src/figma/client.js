@@ -1,6 +1,8 @@
 // The Figma REST API, read with a personal access token (PLAN.md "Talking to Figma"). The only network code in
 // ui-verify; tests pass their own fetch.
 
+import { pngSize } from '../png.js';
+
 export const FIGMA_API = 'https://api.figma.com';
 
 /** Figma could not be read: no token, a network error, or an HTTP error. */
@@ -86,20 +88,6 @@ export async function getFileNodes({ fileKey, nodeId, token, fetch = globalThis.
   // An id the file does not have comes back as 200 with { nodes: { "<id>": null } }.
   if (!json?.nodes?.[nodeId]) throw new FigmaError(`the file has no node ${nodeId}; check --node`);
   return json;
-}
-
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-
-/**
- * The size a PNG gives in its IHDR chunk, or null when the bytes are not a PNG.
- * @param {Uint8Array} bytes
- * @returns {{ width: number, height: number } | null}
- */
-export function pngSize(bytes) {
-  if (bytes.length < 24 || PNG_SIGNATURE.some((b, i) => bytes[i] !== b)) return null;
-  if (String.fromCharCode(...bytes.subarray(12, 16)) !== 'IHDR') return null;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  return { width: view.getUint32(16), height: view.getUint32(20) };
 }
 
 /**

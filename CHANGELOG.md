@@ -5,6 +5,28 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Snapshots are version 3, and versions 1 and 2 are refused: they do not say which borders, shadows, opacities and layers
+  they leave out, so a check passed over them silently. Take each snapshot again.
+- `expectLayout` checks `border`, `shadow`, `opacity` and `effect` on every element: a border, shadow or blur the design
+  does not draw fails, and one it draws that CSS cannot be compared with (a dashed stroke, a blur) is inconclusive.
+- `text` checks letter spacing, italic, underline and strikethrough, and the alignment of a named text layer.
+- `expectNoLayoutDefects` fails an element with something unnamed painted over most of it (`covered`; `allowCovered`,
+  `compare --allow-covered`) and an image that did not load or is stretched (`image`).
+
+### Added
+
+- The snapshot's `uncovered`: the visible texts, images and graphics of the frame no named layer stands for; `repeats`:
+  further instances of a component beside the one that was read. The snapshot commands print both.
+- `ui-verify review` and `writeReview`: the design and the page side by side in one PNG for a person to approve, with a
+  record of what it shows, written again only when either changes.
+- `--tokens` names border and shadow colors.
+
+### Fixed
+
+- A color's alpha from Figma, a 32-bit float, could round one step off the browser's (0.7 as B2, not B3).
+
 ## [0.7.0] - 2026-12-20
 
 ### Changed

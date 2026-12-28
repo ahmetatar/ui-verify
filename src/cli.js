@@ -7,7 +7,7 @@ import { buildSnapshot, normalizeNodeId } from './figma/extract.js';
 import { getPage, isUuid, parseLink, PENPOT_URL, PenpotError } from './penpot/client.js';
 import { buildSnapshot as buildPenpotSnapshot } from './penpot/extract.js';
 import { DesignError } from './snapshot/design.js';
-import { compare, CouldNotRun } from './compare.js';
+import { compare, CouldNotRun, review } from './compare.js';
 import { CHECKS, OptionError } from './layout.js';
 import { validateSnapshot } from './snapshot/format.js';
 import { nameColors, readTokens, TokensError } from './tokens.js';
@@ -44,11 +44,17 @@ Commands:
         --width <px>                    the viewport width (default: the frame's)
         --frame <test id>               measure boxes from this element, not the page
         --only <a,b>                    check only these elements
-        --skip <id:check,...>           leave out a check for one element (checks: box fill radius text layout)
+        --skip <id:check,...>           leave out a check for one element (checks: ${CHECKS.join(' ')})
         --root <test id>                look for defects only inside this element
         --allow-overlap <a:b,...>       overlaps the design intends
+        --allow-covered <a,b>           elements the design covers with something unnamed
         --min-target <px>               the smallest control (default 24, WCAG 2.2 2.5.8)
         --json                          one finding per element and property, as JSON
+  review --url <url> --snapshot <file> --design <png> --out <png>
+      Writes the design's image and the page, opened at the frame's size, side by side, for a person to approve, and a
+      record of what it shows beside it (<out>.json). Nothing is written while neither side changed. It is never a
+      pass or fail. --design: the frame as the design tool renders it (figma image, or a PNG exported from Penpot).
+      Exit 0 written or unchanged, 2 could not run.
 
 Options:
   -h, --help     show this help
@@ -85,6 +91,7 @@ export async function main(argv, io, deps = {}) {
     const [command, sub] = argv;
     if (command === 'check') return await check(argv.slice(1), io);
     if (command === 'compare') return await compareCommand(argv.slice(1), io);
+    if (command === 'review') return await reviewCommand(argv.slice(1), io);
     if (command === 'figma' && sub === 'snapshot') return await figmaSnapshot(argv.slice(2), io, deps);
     if (command === 'figma' && sub === 'image') return await figmaImage(argv.slice(2), io, deps);
     if (command === 'figma') return usageError(sub ? `unknown command "figma ${sub}"` : 'figma needs a subcommand: snapshot or image');
@@ -175,6 +182,12 @@ async function writeSnapshot(snapshot, out, io) {
   await writeFile(out, `${JSON.stringify(snapshot, null, 2)}\n`);
   const n = Object.keys(snapshot.elements).length;
   io.out(`wrote ${out}: ${n} element${n === 1 ? '' : 's'} from "${snapshot.frame.name}" (${snapshot.frame.width}×${snapshot.frame.height})\n`);
+  if (snapshot.uncovered.length > 0) {
+    io.out(`not in the snapshot, so no test of it checks them (name each layer with #<id>, or say why not):\n${snapshot.uncovered.map((u) => `  ${u.kind} ${JSON.stringify(u.name)} (${u.nodeId})\n`).join('')}`);
+  }
+  if (snapshot.repeats.length > 0) {
+    io.out(`repeats of a component beside them, taken as read:\n${snapshot.repeats.map((r) => `  ${JSON.stringify(r.name)} (${r.nodeId}), as ${r.of}\n`).join('')}`);
+  }
 }
 
 /** @param {Deps} deps @returns {string} now, to the second */
@@ -399,6 +412,7 @@ async function compareCommand(args, io) {
       skip: { type: 'string' },
       root: { type: 'string' },
       'allow-overlap': { type: 'string' },
+      'allow-covered': { type: 'string' },
       'min-target': { type: 'string' },
       json: { type: 'boolean' },
     },
@@ -422,6 +436,7 @@ async function compareCommand(args, io) {
       skip,
       root: values.root,
       allowOverlap: values['allow-overlap'] ? pairs(values['allow-overlap'], '--allow-overlap') : undefined,
+      allowCovered: values['allow-covered']?.split(',').map((s) => s.trim()).filter(Boolean),
       minTarget: px(values['min-target'], '--min-target'),
       json: values.json,
     }, io);
@@ -430,6 +445,31 @@ async function compareCommand(args, io) {
     // UsageError: the command line; CouldNotRun: the browser, the URL or the snapshot file; OptionError: an option
     // the checks refuse (an id not in the snapshot).
     if (error instanceof UsageError || error instanceof CouldNotRun || error instanceof OptionError) {
+      io.err(`ui-verify: ${error.message}\n`);
+      return EXIT.couldNotRun;
+    }
+    throw error;
+  }
+}
+
+/**
+ * ui-verify review --url <url> --snapshot <file> --design <png> --out <png>
+ * @param {string[]} args @param {IO} io
+ */
+async function reviewCommand(args, io) {
+  const { values } = parseArgs({
+    args,
+    options: { url: { type: 'string' }, snapshot: { type: 'string' }, design: { type: 'string' }, out: { type: 'string' } },
+  });
+  const { url, snapshot, design, out } = values;
+  try {
+    if (!url || !snapshot || !design || !out) {
+      const missing = Object.entries({ url, snapshot, design, out }).filter(([, v]) => !v).map(([k]) => `--${k}`);
+      throw new CouldNotRun(`review needs ${missing.join(', ')}`);
+    }
+    return await review({ url, snapshot, design, out }, io);
+  } catch (error) {
+    if (error instanceof CouldNotRun) {
       io.err(`ui-verify: ${error.message}\n`);
       return EXIT.couldNotRun;
     }

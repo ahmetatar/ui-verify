@@ -29,17 +29,29 @@ tolerance of 3px.
 | mutation | the hero wider than the page | overflow | box, overflow | yes |
 | mutation | the button pushed past the card, which clips | overflow | box, overflow, clipping | yes |
 | mutation | the button 16px high | touch-target | box, text, layout, touch-target | yes |
+| mutation | the field's border gone | border | border | yes |
+| mutation | a shadow on the card, where the design draws none | shadow | shadow | yes |
+| mutation | the button at 60% opacity | opacity | opacity | yes |
+| mutation | the card blurred | effect | effect | yes |
+| mutation | the title's letters 0.5px apart | text | text | yes |
+| mutation | the title centered | text | text | yes |
+| mutation | the title underlined | text | text | yes |
+| mutation | an unnamed banner over the button | covered | covered | yes |
+| mutation | a picture in the hero that does not load | image | image | yes |
 | benign | other words in the title, placeholder and legal text | nothing | nothing | yes |
 | benign | the badge drawn over the hero as its sibling, overlap allowed | nothing | nothing | yes |
 | benign | the title and links given the card's white, which the design shows behind them | nothing | nothing | yes |
+| benign | the field's border drawn as a shadow ring inside | nothing | nothing | yes |
 | benign | the card 1px right | nothing | nothing | yes |
 | benign | the card 1.5px down | nothing | nothing | yes |
 | benign | the card 3px right | nothing | nothing | yes |
 | benign | a 2x screen (device scale factor 2) | nothing | nothing | yes |
 | benign | a page long enough to scroll | nothing | nothing | yes |
 | limit | another label in the button | box | box | yes |
+| limit | an unnamed notice between the button and the links | nothing | nothing | yes |
 
 - another label in the button: the button hugs its label, so its width follows the words; the design's width is the sample label's.
+- an unnamed notice between the button and the links: only named elements are checked: something the page adds is seen only where it moves or covers one. A person sees it in the review image.
 
 ## The unchanged page at tolerance 0
 
@@ -65,7 +77,7 @@ What each design tool's reading (`figma snapshot`, `penpot snapshot`) was tried 
 
 | Tried on | Result |
 |---|---|
-| The recorded frame "Login / Desktop" (test/fixtures/figma/login-desktop.recorded.nodes.json, 8 elements), which benchmark/login.html builds | 29 of 29 cases as expected; 1 box value off at tolerance 0 (the tables above) |
+| The recorded frame "Login / Desktop" (test/fixtures/figma/login-desktop.recorded.nodes.json, 8 elements), which benchmark/login.html builds | 40 of 40 cases as expected; 1 box value off at tolerance 0 (the tables above) |
 
 Not tried: other Figma files. A GRID auto layout is read from Figma's REST spec only; no file with one was recorded.
 
@@ -75,7 +87,7 @@ Not tried: other Figma files. A GRID auto layout is read from Figma's REST spec 
 |---|---|
 | The recorded board "Login / Desktop" (test/fixtures/penpot/login-desktop.recorded.page.json, 8 elements), drawn for the tests | the snapshot read from it is the one it was drawn to give |
 | The recorded board "Grid / Desktop" (test/fixtures/penpot/grid.recorded.page.json, 6 elements), drawn for the tests | the snapshot read from it is the one it was drawn to give |
-| Penpot's own CSS export of "Grid / Desktop" (test/fixtures/pages/penpot-grid.html), against that snapshot at tolerance 0 | 44 values compared, none off |
+| Penpot's own CSS export of "Grid / Desktop" (test/fixtures/pages/penpot-grid.html), against that snapshot at tolerance 0 | 68 values compared, none off |
 | 4 of Penpot's own templates (60 pages, 438 boards, 24517 visible shapes), each shape read as an element | 0 crashes, 0 invalid snapshots |
 
 The templates, cloned from Penpot's catalogue (clone-template) and measured 2026-12-20 on Penpot 2.20.1 by

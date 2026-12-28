@@ -102,3 +102,53 @@ test('bad options are a TypeError', async () => {
   await assert.rejects(checkLayoutDefects(page, { allowOverlap: /** @type {any} */ (['hero-image']) }), { name: 'TypeError' });
   await page.close();
 });
+
+test('covered: an unnamed element painted over a named one', async () => {
+  const over = (/** @type {string} */ css, parent = 'body') => ({ script: `{ const d = document.createElement('div'); d.id = 'veil'; d.style.cssText = ${JSON.stringify(`position: absolute; ${css}`)}; document.querySelector('${parent}').append(d); }` });
+  const button = 'left: 552px; top: 357px; width: 101px; height: 48px;';
+  assert.deepEqual(await findings('', undefined, over(`${button} background: white;`)), ['fail covered: login-button is covered by <div#veil> at 5 of 5 points']);
+  // Paint covers whatever the pointer does; what paints nothing covers nothing.
+  assert.deepEqual(await findings('', undefined, over(`${button} background: white; pointer-events: none;`)), ['fail covered: login-button is covered by <div#veil> at 5 of 5 points']);
+  assert.deepEqual(await findings('button { pointer-events: none; }', undefined, over(`${button} background: white;`)), ['fail covered: login-button is covered by <div#veil> at 5 of 5 points']);
+  assert.deepEqual(await findings('', undefined, over(button)), []);
+  assert.deepEqual(await findings('', undefined, over(`${button} background: white; opacity: 0;`)), []);
+  // Less than half of it is not covered.
+  assert.deepEqual(await findings('', undefined, over('left: 552px; top: 357px; width: 30px; height: 48px; background: white;')), []);
+  assert.deepEqual(await findings('', { allowOverlap: ALLOW, allowCovered: ['login-button'] }, over(`${button} background: white;`)), []);
+  // Inside the card that holds the button too, whether from an element or a pseudo-element.
+  assert.deepEqual(await findings('form::after { content: ""; position: absolute; left: 32px; top: 157px; width: 101px; height: 48px; background: #FFFFFF; }'), ['fail covered: login-button is covered by [data-testid="login-card"] at 5 of 5 points']);
+});
+
+test('covered: below the fold it scrolls there, and back', async () => {
+  const css = 'body { height: 3000px; } .card { top: 2000px; }';
+  assert.deepEqual(await findings(css), []);
+  const page = await browser.page(`${css} #veil { position: absolute; left: 520px; top: 2000px; width: 400px; height: 400px; background: white; }`, {
+    script: "{ const d = document.createElement('div'); d.id = 'veil'; document.body.append(d); window.scrollTo(0, 40); }",
+  });
+  const { findings: found } = await checkLayoutDefects(page, { allowOverlap: ALLOW });
+  assert.deepEqual(found.map((f) => f.id), ['login-card', 'login-title', 'email-field', 'login-button', 'footer-links', 'legal-text']);
+  assert.equal(await page.evaluate(() => window.scrollY), 40);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('head style').length), 2); // the page's and the test's
+  await page.close();
+});
+
+test('covered: behind a modal dialog nothing can be tried, which is inconclusive', async () => {
+  const script = "{ const d = document.createElement('dialog'); d.innerHTML = '<p data-testid=note>Hello</p>'; document.body.append(d); d.showModal(); }";
+  const found = await findings('', { checks: ['covered'] }, { script });
+  assert.match(found.join('\n'), /^inconclusive covered: hero-image is not on the screen at any point tried/);
+  assert.doesNotMatch(found.join('\n'), /note/);
+});
+
+test('image: one that did not load, or is stretched', async () => {
+  const image = (/** @type {string} */ style, src = '') => ({ script: `(async () => {
+    const c = document.createElement('canvas'); c.width = 100; c.height = 50; c.getContext('2d').fillRect(0, 0, 100, 50);
+    const i = document.createElement('img'); i.dataset.testid = 'logo'; i.style.cssText = ${JSON.stringify(`position: absolute; left: 0; top: 300px; ${style}`)};
+    i.src = ${JSON.stringify(src)} || c.toDataURL(); document.body.append(i); await i.decode().catch(() => {}); })()` });
+  assert.deepEqual(await findings('', undefined, image('width: 200px; height: 100px;')), []);
+  assert.deepEqual(await findings('', undefined, image('width: 100px; height: 100px;')), ['fail image: logo is stretched: drawn 100×100px, the image is 100×50px (object-fit keeps its proportions)']);
+  assert.deepEqual(await findings('', undefined, image('width: 100px; height: 100px; object-fit: cover;')), []);
+  assert.deepEqual(await findings('', undefined, image('width: 100px; height: 100px;', 'data:image/png;base64,AAAA')), ['fail image: logo shows no image: it did not load']);
+  // An SVG fits itself into its box.
+  const svg = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"/>')}`;
+  assert.deepEqual(await findings('', undefined, image('width: 100px; height: 100px;', svg)), []);
+});

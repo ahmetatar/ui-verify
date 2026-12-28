@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "source": { "provider": "figma", "file": "Az2U56YXCbfdgvOud3JvQf", "node": "1:2", "revision": "2434235925121302583", "fetchedAt": "2026-12-18T09:00:00Z" },
   "frame": { "name": "Login / Desktop", "width": 1440, "height": 900 },
   "elements": {
@@ -13,7 +13,7 @@
     "login-title": {
       "nodeId": "1:5",
       "box": { "x": 552, "y": 232, "width": 336, "height": 32, "heightFixed": false },
-      "text": { "fontFamily": "Inter", "fontSize": 24, "fontWeight": 700, "lineHeight": 32, "color": { "value": "#111827" } },
+      "text": { "fontFamily": "Inter", "fontSize": 24, "fontWeight": 700, "lineHeight": 32, "letterSpacing": 0, "italic": false, "decoration": "none", "textAlign": "left", "color": { "value": "#111827" } },
       "backdrop": { "value": "#FFFFFF" }
     },
     "email-field": {
@@ -21,15 +21,16 @@
       "box": { "x": 552, "y": 288, "width": 336, "height": 45 },
       "fill": { "value": "#FFFFFF" },
       "radius": 8,
-      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 400, "lineHeight": "normal", "color": { "value": "#6B7280" } },
-      "layout": { "mode": "HORIZONTAL", "padding": [12, 16, 12, 16] }
+      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 400, "lineHeight": "normal", "letterSpacing": 0, "italic": false, "decoration": "none", "color": { "value": "#6B7280" } },
+      "layout": { "mode": "HORIZONTAL", "padding": [12, 16, 12, 16] },
+      "border": { "width": 1, "color": { "value": "#D1D5DB" } }
     },
     "login-button": {
       "nodeId": "1:9",
       "box": { "x": 552, "y": 357, "width": 101, "height": 48 },
       "fill": { "value": "#1F6FEB", "variableId": "VariableID:1:11" },
       "radius": 8,
-      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 600, "lineHeight": 24, "color": { "value": "#FFFFFF" } },
+      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 600, "lineHeight": 24, "letterSpacing": 0, "italic": false, "decoration": "none", "color": { "value": "#FFFFFF" } },
       "layout": { "mode": "HORIZONTAL", "padding": [12, 24, 12, 24] }
     },
     "footer-links": {
@@ -50,7 +51,7 @@
       "box": { "x": 1340, "y": 20, "width": 80, "height": 24 },
       "fill": { "value": "#EF444480" },
       "radius": 12,
-      "text": { "fontFamily": "Inter", "fontSize": 12, "fontWeight": 700, "lineHeight": 16, "color": { "value": "#FFFFFF" } }
+      "text": { "fontFamily": "Inter", "fontSize": 12, "fontWeight": 700, "lineHeight": 16, "letterSpacing": 0, "italic": false, "decoration": "none", "color": { "value": "#FFFFFF" } }
     },
     "legal-text": {
       "nodeId": "1:17",
@@ -58,5 +59,10 @@
       "text": { "unsupported": "mixed text styles" },
       "backdrop": { "value": "#FFFFFF" }
     }
-  }
+  },
+  "uncovered": [
+    { "nodeId": "1:14", "name": "Forgot", "kind": "text" },
+    { "nodeId": "1:15", "name": "Sign up", "kind": "text" }
+  ],
+  "repeats": []
 }

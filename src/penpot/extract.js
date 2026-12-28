@@ -7,19 +7,23 @@
 // API writes every key in camelCase (`layout-flex-dir` is `layoutFlexDir`) and keyword values as plain strings.
 
 import { toHex } from '../color.js';
-import { contains, DesignError, findMarked, intersect, round, roundedCovers } from '../snapshot/design.js';
+import { contains, coverageOf, DesignError, findMarked, intersect, round, roundedCovers, touches } from '../snapshot/design.js';
 import { SNAPSHOT_VERSION } from '../snapshot/format.js';
 
 /**
  * @typedef {{ fillColor?: string, fillOpacity?: number, fillColorGradient?: unknown, fillImage?: unknown }} PenpotFill
- * @typedef {{ strokeWidth?: number, strokeOpacity?: number, strokeAlignment?: string, hidden?: boolean }} PenpotStroke
- * @typedef {{ style?: string, offsetX?: number, offsetY?: number, blur?: number, spread?: number, hidden?: boolean }} PenpotShadow
+ * @typedef {{ strokeWidth?: number, strokeWidthTop?: number, strokeWidthRight?: number, strokeWidthBottom?: number,
+ *   strokeWidthLeft?: number, strokeOpacity?: number, strokeAlignment?: string, strokeStyle?: string,
+ *   strokeColor?: string, strokeColorGradient?: unknown, strokeImage?: unknown, hidden?: boolean }} PenpotStroke
+ * @typedef {{ style?: string, offsetX?: number, offsetY?: number, blur?: number, spread?: number, hidden?: boolean,
+ *   color?: { color?: string, opacity?: number, gradient?: unknown, image?: unknown } }} PenpotShadow
  * @typedef {{ value?: number, hidden?: boolean }} PenpotBlur
  * @typedef {{ x: number, y: number }} PenpotPoint
  * @typedef {{ x: number, y: number, width: number, height: number }} Rect
  * @typedef {{ type?: string, text?: string, children?: PenpotTextNode[], fills?: PenpotFill[] | null, fillColor?: string,
  *   fillOpacity?: number, fillColorGradient?: unknown, fontFamily?: string, fontSize?: string | number,
- *   fontWeight?: string | number, lineHeight?: string | number }} PenpotTextNode
+ *   fontWeight?: string | number, lineHeight?: string | number, letterSpacing?: string | number, fontStyle?: string,
+ *   textDecoration?: string | null, textAlign?: string }} PenpotTextNode
  * @typedef {{ id: string, name: string, type: string, shapes?: string[], points?: PenpotPoint[],
  *   selrect?: Rect, x?: number, y?: number, width?: number, height?: number, hidden?: boolean,
  *   fills?: PenpotFill[], strokes?: PenpotStroke[], shadow?: PenpotShadow[], blur?: PenpotBlur,
@@ -30,7 +34,7 @@ import { SNAPSHOT_VERSION } from '../snapshot/format.js';
  *   layoutPadding?: { p1?: number, p2?: number, p3?: number, p4?: number }, layoutJustifyContent?: string,
  *   layoutAlignContent?: string, layoutGridColumns?: unknown[], layoutGridRows?: unknown[],
  *   layoutItemAbsolute?: boolean, layoutItemZIndex?: number, growType?: string, content?: PenpotTextNode | null,
- *   appliedTokens?: { fill?: string } }} PenpotShape
+ *   componentId?: string, appliedTokens?: { fill?: string, strokeColor?: string } }} PenpotShape
  * @typedef {{ id?: string, name?: string, objects: Record<string, PenpotShape> }} PenpotPage
  * @typedef {import('../snapshot/format.js').Snapshot} Snapshot
  * @typedef {import('../snapshot/format.js').Element} Element
@@ -182,6 +186,9 @@ function spanFills(span) {
   return span.fills ?? [{ fillColor: '#000000', fillOpacity: 1 }];
 }
 
+const DECORATIONS = /** @type {const} */ (['none', 'underline', 'line-through']);
+const ALIGNS = /** @type {const} */ (['left', 'center', 'right', 'justify']);
+
 /**
  * @param {PenpotShape} shape a text shape
  * @returns {import('../snapshot/format.js').Text | Unsupported}
@@ -192,6 +199,7 @@ function textOf(shape) {
   const written = all.filter(({ span }) => span.text !== '');
   const spans = written.length > 0 ? written : all;
   if (spans.length === 0) return { unsupported: 'text without content' };
+  const paragraphs = new Set(all.map(({ paragraph }) => paragraph));
   const styles = spans.map(({ span, paragraph }) => {
     // Font attributes are the span's; the line height is the paragraph's, a factor of the font size
     // (styles.cljs `generate-paragraph-styles`).
@@ -202,7 +210,17 @@ function textOf(shape) {
     const lineHeight = Number(factor) * fontSize;
     if (!fontFamily || !Number.isFinite(fontSize) || !Number.isFinite(fontWeight) || !Number.isFinite(lineHeight)) return null;
     /** @type {import('../snapshot/format.js').Text} */
-    const text = { fontFamily, fontSize: round(fontSize), fontWeight, lineHeight: round(lineHeight) };
+    const text = {
+      fontFamily, fontSize: round(fontSize), fontWeight, lineHeight: round(lineHeight),
+      letterSpacing: round(Number(span.letterSpacing ?? paragraph?.letterSpacing ?? 0) || 0),
+      italic: (span.fontStyle ?? paragraph?.fontStyle ?? 'normal') === 'italic',
+      decoration: DECORATIONS.find((d) => d === (span.textDecoration ?? paragraph?.textDecoration)) ?? 'none',
+    };
+    // A text as wide as its one line draws every alignment the same.
+    if (shape.growType !== 'auto-width' || paragraphs.size > 1) {
+      const align = paragraph?.textAlign ?? 'left';
+      text.textAlign = ALIGNS.find((a) => a === align) ?? 'left';
+    }
     const color = colorOf(spanFills(span), shape.appliedTokens?.fill);
     if (color) text.color = color;
     return text;
@@ -283,6 +301,115 @@ const strokesOrEffects = (shape) => visibleStrokes(shape).length > 0 || visibleS
   || blurs(shape.blur) || blurs(shape.backgroundBlur);
 /** @param {PenpotShape} shape whether it paints anything: a fill, a stroke, an effect, glyphs, an image */
 const paints = (shape) => ['text', 'image', 'svg-raw'].includes(shape.type) || (shape.fills ?? []).some(isVisible) || strokesOrEffects(shape);
+
+/**
+ * The line a shape draws around its box. Where Penpot puts it (inner, center, outer) is not recorded: CSS can draw each
+ * as a border, an outline or a shadow ring.
+ * @param {PenpotShape} shape
+ * @returns {import('../snapshot/format.js').Border | Unsupported | undefined}
+ */
+function borderOf(shape) {
+  const strokes = visibleStrokes(shape).filter((s) => s.strokeStyle !== 'none');
+  if (strokes.length === 0) return undefined;
+  if (!BOX_TYPES.has(shape.type)) return { unsupported: `stroke on a ${shape.type} layer` };
+  if (strokes.length > 1) return { unsupported: `${strokes.length} visible strokes` };
+  const [stroke] = strokes;
+  if ((stroke.strokeStyle ?? 'solid') !== 'solid') return { unsupported: `${stroke.strokeStyle} stroke` };
+  const color = /** @type {Color | Unsupported} */ (colorOf([{
+    fillColor: stroke.strokeColor, fillOpacity: stroke.strokeOpacity, fillColorGradient: stroke.strokeColorGradient, fillImage: stroke.strokeImage,
+  }], shape.appliedTokens?.strokeColor));
+  if ('unsupported' in color) return { unsupported: color.unsupported.replace(/fill/, 'stroke') };
+  const all = stroke.strokeWidth ?? 1;
+  const [t, r, b, l] = [stroke.strokeWidthTop, stroke.strokeWidthRight, stroke.strokeWidthBottom, stroke.strokeWidthLeft].map((w) => round(w ?? all));
+  return { width: t === r && r === b && b === l ? t : [t, r, b, l], color };
+}
+
+/**
+ * The shadows a shape draws, as CSS's box-shadow. Without a fill of its own, its drop shadow is its content's.
+ * @param {PenpotShape} shape
+ * @returns {import('../snapshot/format.js').Shadow[] | Unsupported | undefined}
+ */
+function shadowOf(shape) {
+  const shadows = visibleShadows(shape);
+  if (shadows.length === 0) return undefined;
+  if (!BOX_TYPES.has(shape.type)) return { unsupported: `shadow of a ${shape.type} layer` };
+  if (!(shape.fills ?? []).some(isVisible)) return { unsupported: 'shadow of a layer with no fill, which its content casts' };
+  /** @type {import('../snapshot/format.js').Shadow[]} */
+  const drawn = [];
+  for (const s of shadows) {
+    const color = colorOf([{ fillColor: s.color?.color, fillColorGradient: s.color?.gradient, fillImage: s.color?.image }]);
+    if (!color || 'unsupported' in color) return { unsupported: `shadow color ${JSON.stringify(s.color ?? null)}` };
+    const rgb = /** @type {{ r: number, g: number, b: number, a: number }} */ (parseHex(/** @type {string} */ (s.color?.color)));
+    drawn.push({
+      ...(s.style === 'inner-shadow' ? { inset: /** @type {const} */ (true) } : {}),
+      x: round(s.offsetX ?? 0), y: round(s.offsetY ?? 0), blur: round(s.blur ?? 0), spread: round(s.spread ?? 0),
+      color: { value: toHex(rgb, s.color?.opacity ?? 1) },
+    });
+  }
+  return drawn;
+}
+
+/** @param {PenpotShape} shape @returns {Unsupported | undefined} */
+function effectOf(shape) {
+  const blur = [...(blurs(shape.blur) ? ['layer blur'] : []), ...(blurs(shape.backgroundBlur) ? ['background blur'] : [])];
+  return blur.length > 0 ? { unsupported: blur.join(', ') } : undefined;
+}
+
+/**
+ * How opaque a shape shows: its own opacity and that of every shape around it, up to the board.
+ * @param {PenpotShape[]} path the shapes from the board's child to the shape
+ * @returns {number | Unsupported | undefined} undefined when it is opaque
+ */
+function opacityOf(path) {
+  const blended = path.find((s) => (s.blendMode ?? 'normal') !== 'normal');
+  if (blended) return { unsupported: `${blended.blendMode} blend mode` };
+  const opacity = round(path.reduce((product, s) => product * (s.opacity ?? 1), 1));
+  return opacity === 1 ? undefined : opacity;
+}
+
+/**
+ * The shapes from the board's child down to `target`.
+ * @param {PenpotShape} shape @param {PenpotShape} target @param {Record<string, PenpotShape>} objects
+ * @returns {PenpotShape[] | null}
+ */
+function pathTo(shape, target, objects) {
+  for (const id of shape.shapes ?? []) {
+    const child = objects[id];
+    if (!child) continue;
+    if (child === target) return [child];
+    const rest = pathTo(child, target, objects);
+    if (rest) return [child, ...rest];
+  }
+  return null;
+}
+
+/** Shape types that draw a shape: an icon, a line, a dot. */
+const GRAPHIC_TYPES = new Set(['path', 'bool', 'circle', 'svg-raw']);
+
+/**
+ * The visible shapes under `shape`, as coverageOf reads them.
+ * @param {PenpotShape} shape @param {Rect} clip what of the board its parents let through
+ * @param {Record<string, PenpotShape>} objects
+ * @returns {import('../snapshot/design.js').CoverLayer}
+ */
+function coverLayer(shape, clip, objects) {
+  const box = boxOf(shape);
+  const shows = !box || touches(clip, box);
+  const blank = shape.type === 'text' && !!shape.content && [...spansOf(shape.content)].every(({ span }) => (span.text ?? '').trim() === '');
+  const kind = !shows || blank ? 'other'
+    : shape.type === 'text' ? 'text'
+      : shape.type === 'image' || (shape.fills ?? []).some((f) => isVisible(f) && f.fillImage) ? 'image'
+        : GRAPHIC_TYPES.has(shape.type) && paints(shape) ? 'graphic' : 'other';
+  const inner = shape.type === 'frame' && !shape.showContent && box ? intersect(clip, box) : clip;
+  // A masked group's first shape is its mask, which is not drawn.
+  const ids = GRAPHIC_TYPES.has(shape.type) || !inner ? [] : (shape.shapes ?? []).slice(shape.maskedGroup ? 1 : 0);
+  return {
+    id: shape.id, name: shape.name, kind, paintsBox: BOX_TYPES.has(shape.type) && paints(shape),
+    children: ids.map((id) => objects[id]).filter((c) => c && !c.hidden && c.opacity !== 0)
+      .map((c) => coverLayer(c, /** @type {Rect} */ (inner), objects)),
+    ...(shape.componentId ? { component: shape.componentId } : {}),
+  };
+}
 
 /**
  * The area a shape draws on, with its strokes and shadows: Penpot's own render bounds (bounds.cljc
@@ -384,6 +511,7 @@ export function elementOf(shape, frameBox, objects) {
     // A fixed text keeps its height; auto-height and auto-width grow it with the content.
     if ('x' in element.box) element.box.heightFixed = shape.growType === 'fixed' || shape.growType === undefined;
     element.text = textOf(shape);
+    drawnOn(element, shape);
     return element;
   }
   const fill = shape.type === 'image' ? { unsupported: 'image' } : colorOf(shape.fills, shape.appliedTokens?.fill);
@@ -393,10 +521,24 @@ export function elementOf(shape, frameBox, objects) {
   // A container with exactly one visible text (a button and its label) carries that text's type; with several,
   // each text is its own element.
   const texts = [...descendants(shape, objects)].filter((s) => s.type === 'text');
-  if (texts.length === 1) element.text = textOf(texts[0]);
+  if (texts.length === 1) {
+    element.text = textOf(texts[0]);
+    if (!('unsupported' in element.text)) delete element.text.textAlign;
+  }
   const layout = layoutOf(shape, objects);
   if (layout) element.layout = layout;
+  drawnOn(element, shape);
   return element;
+}
+
+/** Adds what a shape draws beside its fill: its border, shadow and effect. @param {Element} element @param {PenpotShape} shape */
+function drawnOn(element, shape) {
+  const border = borderOf(shape);
+  if (border) element.border = border;
+  const shadow = shadowOf(shape);
+  if (shadow) element.shadow = shadow;
+  const effect = effectOf(shape);
+  if (effect) element.effect = effect;
 }
 
 /**
@@ -426,7 +568,10 @@ export function buildSnapshot(page, { fileId, boardId, ids, fetchedAt }) {
         const backdrop = backdropOf(board, shape, objects);
         if (backdrop) element.backdrop = backdrop;
       }
+      const opacity = opacityOf(/** @type {PenpotShape[]} */ (pathTo(board, shape, objects)));
+      if (opacity !== undefined) element.opacity = opacity;
       return [id, element];
     })),
+    ...coverageOf(coverLayer(board, frameBox, objects), new Set([...found.values()].map((s) => s.id))),
   };
 }

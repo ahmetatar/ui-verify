@@ -44,3 +44,27 @@ export function firstFamily(value) {
   const m = /^\s*(?:"([^"]*)"|'([^']*)'|([^,]*))/.exec(value);
   return (m?.[1] ?? m?.[2] ?? m?.[3] ?? '').trim();
 }
+
+/** @typedef {{ inset: boolean, x: number, y: number, blur: number, spread: number, color: string }} CssShadow */
+
+/**
+ * The shadows of a computed box-shadow that show, first on top: "rgba(0, 0, 0, 0.1) 0px 4px 8px 0px inset, …".
+ * @param {string} value
+ * @returns {CssShadow[] | null} null when one cannot be read (a color in another space)
+ */
+export function parseShadows(value) {
+  if (value.trim() === 'none') return [];
+  /** @type {CssShadow[]} */
+  const shadows = [];
+  for (const part of value.split(/,(?![^(]*\))/)) {
+    const m = /^(.*?)\s*(-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px( inset)?$/.exec(part.trim());
+    if (!m) return null;
+    const color = parseColor(m[1]);
+    if (color === null) return null;
+    const [x, y, blur, spread] = m.slice(2, 6).map(Number);
+    // Frameworks leave empty ones behind: no size, or transparent.
+    if (/^#[0-9A-F]{6}00$/.test(color) || (x === 0 && y === 0 && blur === 0 && spread === 0)) continue;
+    shadows.push({ inset: m[6] !== undefined, x, y, blur, spread, color });
+  }
+  return shadows;
+}

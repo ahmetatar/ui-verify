@@ -74,12 +74,12 @@ one per tool: what the checks compare (box, fill, radius, type, auto layout) is 
 what its tool has onto it and writes `{ "unsupported": "<reason>" }` for what does not map.
 
 `source` says where the frame was read: `provider` (`figma`), `file` and `node` (the tool's ids for the file and the
-frame), `revision` (the file's version, when the tool has one) and `fetchedAt`. Version 1 (0.6.0 and before) had
-Figma's own `{ fileKey, nodeId, fileVersion, fetchedAt }`; it is still valid, never written.
+frame), `revision` (the file's version, when the tool has one) and `fetchedAt`. Versions 1 and 2 (0.7.0 and before) are
+refused.
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "source": { "provider": "figma", "file": "AbC123", "node": "12:1", "revision": "…", "fetchedAt": "2026-12-18T09:00:00Z" },
   "frame": { "name": "Login / Desktop", "width": 1440, "height": 900 },
   "elements": {
@@ -88,10 +88,14 @@ Figma's own `{ fileKey, nodeId, fileVersion, fetchedAt }`; it is still valid, ne
       "box": { "x": 640, "y": 512, "width": 160, "height": 48 },
       "fill": { "value": "#1F6FEB", "variableId": "VariableID:1:7", "token": "color.accent.default" },
       "radius": 8,
-      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 600, "lineHeight": 24, "color": { "value": "#FFFFFF" } },
-      "layout": { "mode": "HORIZONTAL", "gap": 8, "padding": [12, 24, 12, 24] }
+      "text": { "fontFamily": "Inter", "fontSize": 16, "fontWeight": 600, "lineHeight": 24, "letterSpacing": 0, "italic": false, "decoration": "none", "color": { "value": "#FFFFFF" } },
+      "layout": { "mode": "HORIZONTAL", "gap": 8, "padding": [12, 24, 12, 24] },
+      "border": { "width": 1, "color": { "value": "#1558C0" } },
+      "shadow": [{ "x": 0, "y": 1, "blur": 2, "spread": 0, "color": { "value": "#00000040" } }]
     }
-  }
+  },
+  "uncovered": [{ "nodeId": "12:41", "name": "Forgot", "kind": "text" }],
+  "repeats": []
 }
 ```
 
@@ -259,14 +263,43 @@ These run **inside the AC tests**, not as a gate: acproof's gates run on every v
 features not yet done, so a gate that drove the app would fail every other feature (the stack contracts forbid it).
 The AC test is locked by `acproof approve` and run by its Run, which is the proof acproof already trusts.
 
+### What a layer draws beside its fill (version 3)
+
+- `border`: the one visible solid stroke of a box, its width per side; where Figma or Penpot puts it (inside, centered,
+  outside) is not compared. The page may draw it as a border, an outline or a shadow ring. A design width that is not
+  whole matches the whole px the browser draws.
+- `shadow`: drop and inner shadows as `box-shadow` values, compared in any order. A layer with no fill casts its
+  content's shadow, which is unsupported. `opacity`: the layers' product up to the frame against the page's up to the
+  root; a blend mode is unsupported. `effect`: any other effect (a blur), always unsupported.
+- None recorded means the design draws none, and the page must draw none.
+- Text alignment is recorded on a text layer wider than its one line can make it, and read from where the page's lines
+  sit. A container's one text has none: the layer beside it (an icon) would decide where it sits.
+- `uncovered`, `repeats`: see README. Versions 1 and 2 are refused, since they cannot say what they left out.
+
+### Covered elements and images
+
+- `covered`: 5 points of each named element, hit tested with `pointer-events` turned on everywhere; more than half under
+  something that paints (a background, an image) and is not a named element of its own (that is an overlap). An element
+  outside the viewport is scrolled to, and the page scrolled back.
+- `image`: `naturalWidth` 0 once loaded, or `object-fit: fill` over 2% (and 1px) off the image's proportions. An SVG is
+  not held to it: it keeps its own. Background images are not read.
+
+### The review image
+
+A person, not a check, says whether a screen looks right. `review` makes that one look per change: the image is
+committed, so a pull request shows it, and its record's hashes leave it alone while the snapshot, the design image and
+the page's pixels are the same. A vision model may point at things in it; it decides nothing. No `penpot image`: Penpot's
+exporter (exporter/src/app/http.cljs, read 2026-12-28) takes the `auth-token` session cookie, not an access token.
+
 ## CLI
 
 ```
 ui-verify figma snapshot --file <key> --node <frame id> --ids <a,b,c> [--tokens <tokens.json>] --out <file>
 ui-verify check <snapshot>...                     the file's format; exit 0 or 1
 ui-verify compare --url <url> --snapshot <file> [--tolerance <px>] [--width <px>] [--frame <id>] [--only <ids>]
-                  [--skip <id:check,…>] [--root <id>] [--allow-overlap <a:b,…>] [--min-target <px>] [--json]
+                  [--skip <id:check,…>] [--root <id>] [--allow-overlap <a:b,…>] [--allow-covered <ids>] [--min-target <px>] [--json]
 ui-verify figma image --file <key> --node <id> [--scale <n>] --out <png>
+ui-verify review --url <url> --snapshot <file> --design <png> --out <png>
 ui-verify penpot snapshot (--link <url> | --file <id> --page <id> --board <id>) --ids <a,b,c> --out <file>
 ```
 
@@ -365,7 +398,7 @@ the id would name them.
    2026-12-18 (the Starter test file), so not before about 2026-12-23.
 2. **Penpot.** `penpot snapshot` ran on a board drawn through the plugin API, not by hand in the editor: a board a
    designer draws may carry fields the script did not set (grid layouts, older files with `rx`, flipped shapes). No
-   `penpot image` yet (Penpot renders through its exporter service, a separate decision).
+   `penpot image` (its exporter takes no access token; see "The review image").
 3. **Phase 6.** `figma image` is done but has never run against real Figma (the 429 above). A pixel-diff PNG, iOS,
    Android, a vision model as evaluator advice: each its own decision, none started.
 

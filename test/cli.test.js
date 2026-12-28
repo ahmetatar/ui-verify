@@ -47,8 +47,11 @@ test('an unknown option names it and exits 2', () => {
 
 test('the package entry point loads', async () => {
   const mod = await import('@acproof/ui-verify');
-  assert.deepEqual(Object.keys(mod).sort(), ['DEFAULT_TOLERANCE', 'MIN_TARGET', 'SNAPSHOT_VERSION', 'checkLayout', 'checkLayoutDefects', 'expectLayout', 'expectNoLayoutDefects', 'validateSnapshot']);
+  assert.deepEqual(Object.keys(mod).sort(), ['DEFAULT_TOLERANCE', 'MIN_TARGET', 'SNAPSHOT_VERSION', 'checkLayout', 'checkLayoutDefects', 'expectLayout', 'expectNoLayoutDefects', 'validateSnapshot', 'writeReview']);
 });
+
+/** What a snapshot command says above the layers no element stands for. */
+const NOT_IN_IT = 'not in the snapshot, so no test of it checks them (name each layer with #<id>, or say why not):\n';
 
 // check
 
@@ -69,12 +72,12 @@ test('check: a valid snapshot exits 0', () => {
 });
 
 test('check: an invalid snapshot exits 1 with every problem', () => {
-  const file = tempFile(JSON.stringify({ ...JSON.parse(readFileSync(SNAPSHOT, 'utf8')), version: 3, extra: true }));
+  const file = tempFile(JSON.stringify({ ...JSON.parse(readFileSync(SNAPSHOT, 'utf8')), version: 4, extra: true }));
   const r = run('check', SNAPSHOT, file);
   assert.equal(r.status, 1);
   const [head, ...problems] = r.stderr.trimEnd().split('\n');
   assert.equal(head, `invalid ${file}`);
-  assert.deepEqual(problems.sort(), ['  $.extra: is not part of the format', '  $.version: must be 2 (or 1, the earlier format)']);
+  assert.deepEqual(problems.sort(), ['  $.extra: is not part of the format', '  $.version: must be 3']);
   assert.equal(r.stdout, `ok ${SNAPSHOT}\n`);
 });
 
@@ -128,7 +131,7 @@ test('figma snapshot: writes the snapshot, asking Figma for the frame with the t
   assert.equal(r.code, 0, r.err);
   assert.deepEqual(r.calls, [{ url: 'https://api.figma.com/v1/files/AbC123/nodes?ids=12%3A1', headers: { 'X-Figma-Token': 'figd_test' } }]);
   assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')), JSON.parse(readFileSync(SNAPSHOT, 'utf8')));
-  assert.equal(r.out, `wrote ${out}: 8 elements from "Login / Desktop" (1440×900)\n`);
+  assert.equal(r.out, `wrote ${out}: 8 elements from "Login / Desktop" (1440×900)\n${NOT_IN_IT}  text "Forgot" (12:41)\n  text "Sign up" (12:42)\n`);
 });
 
 const RECORDED = readFileSync(new URL('fixtures/figma/login-desktop.recorded.nodes.json', import.meta.url), 'utf8');
@@ -438,7 +441,7 @@ test('penpot snapshot --link: asks the linked instance for the board with the to
     body: { fileId: FILE_ID, pageId: PAGE_ID, objectId: BOARD_ID },
   }]);
   assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')), PENPOT_SNAPSHOT);
-  assert.equal(r.out, `wrote ${out}: 8 elements from "Login / Desktop" (1440×900)\n`);
+  assert.equal(r.out, `wrote ${out}: 8 elements from "Login / Desktop" (1440×900)\n${NOT_IN_IT}${PENPOT_SNAPSHOT.uncovered.map((/** @type {any} */ u) => `  text ${JSON.stringify(u.name)} (${u.nodeId})\n`).join('')}`);
 });
 
 test('penpot snapshot --file --page --board: asks PENPOT_URL, else design.penpot.app', async () => {

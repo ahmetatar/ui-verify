@@ -2,7 +2,7 @@
 // no network, no clock; the caller passes both in.
 
 import { toHex } from '../color.js';
-import { contains, DesignError, findMarked, intersect, round, roundedCovers } from '../snapshot/design.js';
+import { contains, coverageOf, DesignError, findMarked, intersect, round, roundedCovers, touches } from '../snapshot/design.js';
 import { SNAPSHOT_VERSION } from '../snapshot/format.js';
 
 export { DesignError, markersIn } from '../snapshot/design.js';
@@ -14,7 +14,10 @@ export { DesignError, markersIn } from '../snapshot/design.js';
  *   boundVariables?: { color?: { id: string } } }} FigmaPaint
  * @typedef {{ x: number, y: number, width: number, height: number }} FigmaRect
  * @typedef {{ fontFamily?: string, fontWeight?: number, fontSize?: number, lineHeightPx?: number,
- *   lineHeightUnit?: string, textAutoResize?: string }} FigmaTypeStyle
+ *   lineHeightUnit?: string, textAutoResize?: string, letterSpacing?: number, italic?: boolean, textDecoration?: string,
+ *   textAlignHorizontal?: string }} FigmaTypeStyle
+ * @typedef {{ type: string, visible?: boolean, color?: FigmaRGBA, blendMode?: string, offset?: { x: number, y: number },
+ *   radius?: number, spread?: number, boundVariables?: { color?: { id: string } } }} FigmaEffect
  * @typedef {{ id: string, name: string, type: string, visible?: boolean, children?: FigmaNode[],
  *   absoluteBoundingBox?: FigmaRect | null, fills?: FigmaPaint[], cornerRadius?: number,
  *   rectangleCornerRadii?: number[], layoutMode?: string, gridColumnCount?: number, gridRowCount?: number,
@@ -24,7 +27,8 @@ export { DesignError, markersIn } from '../snapshot/design.js';
  *   characterStyleOverrides?: number[], styleOverrideTable?: Record<string, unknown>,
  *   absoluteRenderBounds?: FigmaRect | null, clipsContent?: boolean, opacity?: number, blendMode?: string,
  *   rotation?: number, isMask?: boolean, strokes?: FigmaPaint[], strokeWeight?: number,
- *   effects?: { type: string, visible?: boolean }[] }} FigmaNode
+ *   individualStrokeWeights?: { top: number, right: number, bottom: number, left: number }, strokeDashes?: number[],
+ *   effects?: FigmaEffect[], characters?: string, componentId?: string }} FigmaNode
  * @typedef {{ version: string, nodes: Record<string, { document: FigmaNode } | null> }} FigmaNodesResponse
  * @typedef {import('../snapshot/format.js').Snapshot} Snapshot
  * @typedef {import('../snapshot/format.js').Element} Element
@@ -77,6 +81,22 @@ function radiusOf(node) {
   return round(node.cornerRadius ?? 0);
 }
 
+/** @type {Record<string, import('../snapshot/format.js').Text['decoration']>} */
+const DECORATIONS = { NONE: 'none', UNDERLINE: 'underline', STRIKETHROUGH: 'line-through' };
+
+/** @type {Record<string, import('../snapshot/format.js').Text['textAlign']>} */
+const ALIGNS = { LEFT: 'left', CENTER: 'center', RIGHT: 'right', JUSTIFIED: 'justify' };
+
+/**
+ * How a text layer aligns its lines, where that shows: a layer as wide as its one line draws every alignment the same.
+ * @param {FigmaNode} node a TEXT node
+ */
+function alignOf(node) {
+  const { textAutoResize, textAlignHorizontal = 'LEFT' } = node.style ?? {};
+  if (textAutoResize === 'WIDTH_AND_HEIGHT' && !/[\n\u2028]/.test((node.characters ?? '').trim())) return undefined;
+  return ALIGNS[textAlignHorizontal];
+}
+
 /**
  * @param {FigmaNode} node a TEXT node
  * @returns {import('../snapshot/format.js').Text | Unsupported}
@@ -85,13 +105,18 @@ function textOf(node) {
   if ((node.characterStyleOverrides ?? []).some((n) => n !== 0) || Object.keys(node.styleOverrideTable ?? {}).length > 0) {
     return { unsupported: 'mixed text styles' };
   }
-  const { fontFamily, fontSize, fontWeight, lineHeightPx, lineHeightUnit } = node.style ?? {};
+  const { fontFamily, fontSize, fontWeight, lineHeightPx, lineHeightUnit, textDecoration = 'NONE' } = node.style ?? {};
   const normal = lineHeightUnit === 'INTRINSIC_%';
   if (!fontFamily || fontSize === undefined || fontWeight === undefined || (!normal && lineHeightPx === undefined)) {
     return { unsupported: 'text style without font family, size, weight or line height' };
   }
+  const decoration = DECORATIONS[textDecoration];
+  if (!decoration) return { unsupported: `${textDecoration} text decoration` };
   /** @type {import('../snapshot/format.js').Text} */
-  const text = { fontFamily, fontSize: round(fontSize), fontWeight, lineHeight: normal ? 'normal' : round(lineHeightPx ?? 0) };
+  const text = {
+    fontFamily, fontSize: round(fontSize), fontWeight, lineHeight: normal ? 'normal' : round(lineHeightPx ?? 0),
+    letterSpacing: round(node.style?.letterSpacing ?? 0), italic: node.style?.italic ?? false, decoration,
+  };
   const color = colorOf(node.fills);
   if (color) text.color = color;
   return text;
@@ -186,6 +211,110 @@ export function backdropOf(frame, target) {
 }
 
 /**
+ * The line a node draws around its box. Where Figma puts it (inside, centered, outside) is not recorded: CSS can draw
+ * each as a border, an outline or a shadow ring.
+ * @param {FigmaNode} node
+ * @returns {import('../snapshot/format.js').Border | Unsupported | undefined}
+ */
+function borderOf(node) {
+  const strokes = (node.strokes ?? []).filter(isVisible);
+  const sides = node.individualStrokeWeights;
+  const [t, r, b, l] = (sides ? [sides.top, sides.right, sides.bottom, sides.left] : Array(4).fill(node.strokeWeight ?? 1)).map(round);
+  if (strokes.length === 0 || t + r + b + l === 0) return undefined;
+  if (!BOX_TYPES.has(node.type)) return { unsupported: `stroke on a ${node.type} layer` };
+  if ((node.strokeDashes ?? []).length > 0) return { unsupported: 'dashed stroke' };
+  const color = /** @type {Color | Unsupported} */ (colorOf(strokes));
+  if ('unsupported' in color) return { unsupported: color.unsupported.replace(/fill/, 'stroke') };
+  return { width: t === r && r === b && b === l ? t : [t, r, b, l], color };
+}
+
+/**
+ * The shadows a node draws, as CSS's box-shadow. Without a fill of its own, its drop shadow is its content's.
+ * @param {FigmaNode} node
+ * @returns {import('../snapshot/format.js').Shadow[] | Unsupported | undefined}
+ */
+function shadowOf(node) {
+  const shadows = (node.effects ?? []).filter((e) => e.visible !== false && SHADOWS.has(e.type));
+  if (shadows.length === 0) return undefined;
+  if (!BOX_TYPES.has(node.type)) return { unsupported: `shadow of a ${node.type} layer` };
+  if (!(node.fills ?? []).some(isVisible)) return { unsupported: 'shadow of a layer with no fill, which its content casts' };
+  const blended = shadows.find((e) => !['NORMAL', undefined].includes(e.blendMode));
+  if (blended) return { unsupported: `${blended.blendMode} shadow` };
+  if (shadows.some((e) => !e.color)) return { unsupported: 'shadow without a color' };
+  return shadows.map((e) => {
+    /** @type {Color} */
+    const color = { value: toHex(/** @type {FigmaRGBA} */ (e.color)) };
+    const variableId = e.boundVariables?.color?.id;
+    if (variableId) color.variableId = variableId;
+    return {
+      ...(e.type === 'INNER_SHADOW' ? { inset: /** @type {const} */ (true) } : {}),
+      x: round(e.offset?.x ?? 0), y: round(e.offset?.y ?? 0), blur: round(e.radius ?? 0), spread: round(e.spread ?? 0), color,
+    };
+  });
+}
+
+/** Effects that are shadows; any other (a blur, noise, glass) has no CSS value to compare. */
+const SHADOWS = new Set(['DROP_SHADOW', 'INNER_SHADOW']);
+
+/** @param {FigmaNode} node @returns {Unsupported | undefined} */
+function effectOf(node) {
+  const others = (node.effects ?? []).filter((e) => e.visible !== false && !SHADOWS.has(e.type));
+  return others.length > 0 ? { unsupported: others.map((e) => e.type).join(', ') } : undefined;
+}
+
+/**
+ * How opaque a node shows: its own opacity and that of every layer around it, up to the frame.
+ * @param {FigmaNode[]} path the layers from the frame's child to the node
+ * @returns {number | Unsupported | undefined} undefined when it is opaque
+ */
+function opacityOf(path) {
+  const blended = path.find((n) => !['NORMAL', 'PASS_THROUGH', undefined].includes(n.blendMode));
+  if (blended) return { unsupported: `${blended.blendMode} blend mode` };
+  const opacity = round(path.reduce((product, n) => product * (n.opacity ?? 1), 1));
+  return opacity === 1 ? undefined : opacity;
+}
+
+/**
+ * The layers from the frame's child down to `target`.
+ * @param {FigmaNode} node @param {FigmaNode} target @returns {FigmaNode[] | null}
+ */
+function pathTo(node, target) {
+  for (const child of node.children ?? []) {
+    if (child === target) return [child];
+    const rest = pathTo(child, target);
+    if (rest) return [child, ...rest];
+  }
+  return null;
+}
+
+/** Node types that draw a shape: an icon, a line, a dot. */
+const GRAPHIC_TYPES = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'STAR', 'LINE', 'ELLIPSE', 'REGULAR_POLYGON']);
+/** Paints that show a picture. */
+const PICTURES = new Set(['IMAGE', 'VIDEO']);
+
+/**
+ * The visible layers under `node`, as coverageOf reads them.
+ * @param {FigmaNode} node @param {FigmaRect} clip what of the frame its parents let through
+ * @returns {import('../snapshot/design.js').CoverLayer}
+ */
+function coverLayer(node, clip) {
+  const box = node.absoluteBoundingBox;
+  const shows = !box || touches(clip, box);
+  const fills = (node.fills ?? []).filter(isVisible);
+  const kind = !shows ? 'other'
+    : node.type === 'TEXT' ? ((node.characters ?? 'x').trim() === '' ? 'other' : 'text')
+      : fills.some((f) => PICTURES.has(f.type)) ? 'image'
+        : GRAPHIC_TYPES.has(node.type) && paints(node) ? 'graphic' : 'other';
+  const inner = node.clipsContent && box ? intersect(clip, box) : clip;
+  const children = GRAPHIC_TYPES.has(node.type) || !inner ? [] : (node.children ?? [])
+    .filter((c) => c.visible !== false && c.opacity !== 0 && !c.isMask).map((c) => coverLayer(c, inner));
+  return {
+    id: node.id, name: node.name, kind, paintsBox: BOX_TYPES.has(node.type) && paints(node), children,
+    ...(node.componentId ? { component: node.componentId } : {}),
+  };
+}
+
+/**
  * Visible descendants (not the node itself), depth first.
  * @param {FigmaNode} node
  * @returns {Generator<FigmaNode>}
@@ -218,6 +347,9 @@ export function elementOf(node, frameBox) {
       element.box.heightFixed = resize === 'NONE' || resize === 'TRUNCATE' || resize === undefined;
     }
     element.text = textOf(node);
+    const align = alignOf(node);
+    if (align && !('unsupported' in element.text)) element.text.textAlign = align;
+    drawnOn(element, node);
     return element;
   }
   const fill = colorOf(node.fills);
@@ -230,7 +362,18 @@ export function elementOf(node, frameBox) {
   if (texts.length === 1) element.text = textOf(texts[0]);
   const layout = layoutOf(node);
   if (layout) element.layout = layout;
+  drawnOn(element, node);
   return element;
+}
+
+/** Adds what a node draws beside its fill: its border, shadow and effect. @param {Element} element @param {FigmaNode} node */
+function drawnOn(element, node) {
+  const border = borderOf(node);
+  if (border) element.border = border;
+  const shadow = shadowOf(node);
+  if (shadow) element.shadow = shadow;
+  const effect = effectOf(node);
+  if (effect) element.effect = effect;
 }
 
 /**
@@ -260,7 +403,10 @@ export function buildSnapshot(response, { fileKey, nodeId, ids, fetchedAt }) {
         const backdrop = backdropOf(frame, node);
         if (backdrop) element.backdrop = backdrop;
       }
+      const opacity = opacityOf(/** @type {FigmaNode[]} */ (pathTo(frame, node)));
+      if (opacity !== undefined) element.opacity = opacity;
       return [id, element];
     })),
+    ...coverageOf(coverLayer(frame, frameBox), new Set([...found.values()].map((n) => n.id))),
   };
 }

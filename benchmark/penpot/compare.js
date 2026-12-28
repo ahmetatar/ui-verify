@@ -162,8 +162,8 @@ export function compareTemplates(dir) {
           }
         }
         if (Object.keys(elements).length > 0) {
-          const snapshot = { version: 2, source: { provider: 'penpot', file: fileId, node: id, fetchedAt: '2026-12-20T00:00:00Z' },
-            frame: { name: board.name || 'board', width: Math.max(1, frameBox.width), height: Math.max(1, frameBox.height) }, elements };
+          const snapshot = { version: 3, source: { provider: 'penpot', file: fileId, node: id, fetchedAt: '2026-12-20T00:00:00Z' },
+            frame: { name: board.name || 'board', width: Math.max(1, frameBox.width), height: Math.max(1, frameBox.height) }, elements, uncovered: [], repeats: [] };
           if (validateSnapshot(snapshot).length > 0) invalid++;
         }
       }
